@@ -1,6 +1,7 @@
 # Mahjong Dojo — Hong Kong Old Style
 
-**Live:** https://mahjong-dojo-two.vercel.app
+**Live:** https://mahjong-dojo-two.vercel.app  
+**Source:** https://github.com/Cakefiltration/mahjong-dojo
 
 A self-contained practice site for Hong Kong mahjong: full four-player hands against three AI opponents, discard drills, wait quizzes, a fan guide, and live coach hints.
 
@@ -34,10 +35,12 @@ For reference, `aoicolormixing.com` is served through Cloudflare (`server: cloud
 
 This folder is linked to the Vercel project `cakefiltrations-projects/mahjong-dojo` and live at **https://mahjong-dojo-two.vercel.app**.
 
-To ship updates:
+To ship updates, push to `main` (Vercel auto-deploys the GitHub repo) or run:
 
 ```bash
 cd ~/Code/mahjong-dojo
+git add -A && git commit -m "Update" && git push
+# or deploy directly:
 vercel --prod
 ```
 
