@@ -1,0 +1,4117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07110e">
+<title>Mahjong Dojo — Hong Kong Old Style</title>
+<meta name="description" content="Practice Hong Kong Old Style mahjong against three AI opponents, with discard drills, wait quizzes, a fan guide and live coach hints.">
+<meta property="og:title" content="Mahjong Dojo — Hong Kong Old Style">
+<meta property="og:description" content="A practice table for Hong Kong mahjong: full hands vs AI, discard drills, wait quizzes and a fan guide.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%23fbf5e6'/%3E%3Ctext%20x='32'%20y='46'%20font-size='44'%20font-weight='700'%20text-anchor='middle'%20fill='%23b9382f'%20font-family='Songti%20SC,serif'%3E%E4%B8%AD%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #07110e;
+  --bg2: #0c1a16;
+  --panel: rgba(255, 255, 255, 0.055);
+  --panel2: rgba(255, 255, 255, 0.085);
+  --line: rgba(232, 195, 122, 0.18);
+  --line2: rgba(255, 255, 255, 0.09);
+  --gold: #e8c37a;
+  --gold2: #c99b4f;
+  --cream: #f5eedf;
+  --muted: #a4b8ae;
+  --dim: #738a80;
+  --red: #e35f54;
+  --red2: #b3433b;
+  --jade: #63d6a6;
+  --blue: #7fb7e6;
+  --ink: #1b221e;
+  --sans: -apple-system, BlinkMacSystemFont, "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --zh: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(1100px 520px at 82% -12%, rgba(30, 91, 74, 0.65) 0%, rgba(30, 91, 74, 0) 58%),
+    radial-gradient(760px 480px at -8% 22%, rgba(120, 84, 36, 0.18) 0%, rgba(120, 84, 36, 0) 62%),
+    linear-gradient(160deg, #0a1512 0%, #07100e 62%, #091512 100%);
+  background-attachment: fixed;
+  color: var(--cream);
+  font-family: var(--sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 5px 5px;
+  opacity: 0.5;
+  z-index: 0;
+}
+
+button { font-family: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+
+#app {
+  position: relative;
+  z-index: 1;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 20px 22px 42px;
+}
+
+/* ---------------- Top bar ---------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 4px 2px 18px;
+  position: relative;
+  z-index: 60;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; min-width: 190px; }
+
+.brand-mark {
+  width: 42px;
+  height: 54px;
+  border-radius: 8px;
+  background: linear-gradient(155deg, #fffdf6 0%, #f7efdd 55%, #e3d6bb 100%);
+  box-shadow: 0 4px 0 #ad9c7b, 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  display: grid;
+  place-items: center;
+  color: #b33a2f;
+  font-family: var(--zh);
+  font-size: 25px;
+  font-weight: 700;
+  transform: rotate(-3deg);
+  flex: 0 0 auto;
+}
+
+.brand-name {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  color: var(--cream);
+}
+
+.brand-sub {
+  margin-top: 4px;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  opacity: 0.86;
+  white-space: nowrap;
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  margin: 0 auto;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 22px rgba(0, 0, 0, 0.22);
+}
+
+.tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 17px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--cream); }
+.tab.active {
+  color: #1d180d;
+  background: linear-gradient(160deg, #ffe5ac 0%, #e3b765 55%, #c89745 100%);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.tab .tab-zh { font-family: var(--zh); font-size: 10px; margin-left: 5px; opacity: 0.62; }
+
+.top-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+.stat-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.stat-pill b { color: var(--cream); font-size: 14px; letter-spacing: 0; font-weight: 700; }
+.stat-pill.gold b { color: var(--gold); }
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  flex: 0 0 auto;
+}
+.icon-btn:hover { color: var(--gold); border-color: var(--line); background: rgba(232, 195, 122, 0.08); }
+.icon-btn svg { width: 17px; height: 17px; }
+
+/* ---------------- Shared buttons & chips ---------------- */
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--line2);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--cream);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+.btn:hover { transform: translateY(-1px); border-color: rgba(232, 195, 122, 0.35); background: rgba(255, 255, 255, 0.09); }
+.btn:active { transform: translateY(0); }
+.btn.primary {
+  color: #1b160c;
+  background: linear-gradient(160deg, #ffe7b0 0%, #e5ba69 55%, #c99846 100%);
+  border-color: rgba(255, 240, 200, 0.65);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.btn.primary:hover { background: linear-gradient(160deg, #fff0c5 0%, #ecbf6f 55%, #d2a04e 100%); }
+.btn.ghost { background: rgba(0, 0, 0, 0.16); color: var(--muted); }
+.btn.ghost:hover { color: var(--cream); }
+.btn.sm { padding: 7px 12px; font-size: 12px; }
+.btn.lg { padding: 12px 24px; font-size: 14px; }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.btn svg { width: 15px; height: 15px; }
+
+.fan-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(18, 24, 19, 0.82);
+  color: #ffe4a6;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.hl { color: var(--gold); font-weight: 700; }
+
+/* ---------------- Tiles ---------------- */
+
+.tile {
+  --tw: 40px;
+  position: relative;
+  width: var(--tw);
+  height: calc(var(--tw) * 1.36);
+  flex: 0 0 auto;
+  border: 0;
+  padding: 0;
+  border-radius: calc(var(--tw) * 0.135);
+  background: linear-gradient(155deg, #fffdf6 0%, #f8f0df 55%, #e7dbc2 100%);
+  box-shadow: 0 calc(var(--tw) * 0.075) 0 #b6a584, 0 calc(var(--tw) * 0.13) calc(var(--tw) * 0.22) rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  color: #252b27;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+  vertical-align: middle;
+}
+button.tile { cursor: pointer; }
+button.tile:hover:not(:disabled) {
+  transform: translateY(-5px);
+  box-shadow: 0 calc(var(--tw) * 0.075 + 4px) 0 #b6a584, 0 calc(var(--tw) * 0.2) calc(var(--tw) * 0.3) rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  filter: brightness(1.03);
+}
+button.tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button.tile:disabled { cursor: default; }
+
+.tile-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tile .big {
+  font-family: var(--zh);
+  font-weight: 700;
+  font-size: calc(var(--tw) * 0.56);
+  line-height: 1;
+  margin-top: calc(var(--tw) * 0.02);
+}
+.tile .suit {
+  font-family: var(--zh);
+  font-weight: 600;
+  font-size: calc(var(--tw) * 0.29);
+  line-height: 1;
+  margin-top: calc(var(--tw) * 0.065);
+  opacity: 0.92;
+  letter-spacing: 0.02em;
+}
+.tile.s-wan { color: #b0372d; }
+.tile.s-tong { color: #235e8c; }
+.tile.s-suo { color: #1e7a56; }
+.tile.honor .big { font-size: calc(var(--tw) * 0.62); margin-top: calc(var(--tw) * 0.04); }
+.tile.d-red { color: #b9382f; }
+.tile.d-green { color: #1e7b56; }
+.tile.d-white { color: #356897; }
+
+.tile.tiny { --tw: 20px; border-radius: calc(var(--tw) * 0.14); }
+.tile.meld-t { --tw: 23px; }
+.tile.meld-t.tiny { --tw: 17px; }
+.tile.mini { --tw: 24px; }
+.tile.drop-tile { --tw: clamp(42px, 5vw, 54px); }
+.tile.drill-tile { --tw: clamp(20px, calc((100cqw - 50px) / 14), 48px); }
+.tile.reveal-tile { --tw: clamp(28px, 3.8vw, 40px); }
+
+.tile.is-best {
+  box-shadow: 0 0 0 2px var(--gold), 0 0 20px rgba(232, 195, 122, 0.35), 0 calc(var(--tw) * 0.075) 0 #b6a584, inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+.tile.is-picked.correct {
+  box-shadow: 0 0 0 3px var(--jade), 0 0 22px rgba(99, 214, 166, 0.35), 0 calc(var(--tw) * 0.075) 0 #b6a584 !important;
+}
+.tile.is-picked.wrong {
+  box-shadow: 0 0 0 3px var(--red), 0 0 22px rgba(227, 95, 84, 0.35), 0 calc(var(--tw) * 0.075) 0 #b6a584 !important;
+  filter: saturate(0.85) brightness(0.96);
+}
+.tile.is-best.is-picked.wrong { box-shadow: 0 0 0 3px var(--red), 0 0 0 5px rgba(232, 195, 122, 0.5) !important; }
+.tile.hint {
+  box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgba(232, 195, 122, 0.28), 0 calc(var(--tw) * 0.075) 0 #b6a584 !important;
+  transform: translateY(-4px);
+}
+.tile.win-tile {
+  box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(232, 195, 122, 0.5), 0 calc(var(--tw) * 0.075) 0 #b6a584 !important;
+  transform: translateY(-4px);
+}
+.tile.back {
+  background:
+    repeating-linear-gradient(45deg, rgba(232, 195, 122, 0.16) 0 2px, transparent 2px 6px),
+    linear-gradient(155deg, #1e5a49, #0f3a2f);
+  box-shadow: 0 2px 0 #071c16, 0 4px 8px rgba(0, 0, 0, 0.3), inset 0 0 0 2px rgba(232, 195, 122, 0.25);
+}
+.kong-split { display: inline-block; width: 3px; height: 1px; flex: 0 0 auto; }
+
+.tile.drawn-tile {
+  box-shadow: 0 0 0 1.5px rgba(232, 195, 122, 0.72), 0 0 16px rgba(232, 195, 122, 0.2), 0 calc(var(--tw) * 0.075) 0 #b6a584;
+}
+
+/* ---------------- Play table ---------------- */
+
+.view { position: relative; }
+
+.table-shell {
+  position: relative;
+  padding: clamp(8px, 1.2vw, 12px);
+  border-radius: clamp(20px, 2.4vw, 28px);
+  background: linear-gradient(150deg, #3a3020 0%, #1d170e 38%, #120e08 100%);
+  box-shadow: 0 34px 64px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+}
+
+.table {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(108px, 162px) minmax(0, 1fr) minmax(108px, 162px);
+  grid-template-rows: auto minmax(206px, 1fr) auto;
+  gap: clamp(6px, 1vw, 12px);
+  padding: clamp(8px, 1.2vw, 14px);
+  border-radius: clamp(14px, 1.8vw, 20px);
+  background:
+    radial-gradient(ellipse at 50% 40%, #1f6b56 0%, #114b3d 44%, #082c25 100%);
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.58), inset 0 0 0 1px rgba(232, 195, 122, 0.18);
+  overflow: hidden;
+  min-height: 552px;
+}
+.table::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 6px 6px;
+  opacity: 0.55;
+  border-radius: inherit;
+}
+.table > * { position: relative; z-index: 1; }
+
+.seat {
+  border: 1px solid rgba(232, 195, 122, 0.13);
+  background: linear-gradient(180deg, rgba(5, 22, 18, 0.56), rgba(5, 22, 18, 0.28));
+  border-radius: 15px;
+  padding: 8px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+  min-width: 0;
+}
+.seat.active {
+  border-color: rgba(232, 195, 122, 0.44);
+  box-shadow: 0 0 0 1px rgba(232, 195, 122, 0.1), 0 0 26px rgba(232, 195, 122, 0.12);
+  background: linear-gradient(180deg, rgba(11, 38, 31, 0.7), rgba(5, 22, 18, 0.36));
+}
+.seat-top { grid-column: 2; grid-row: 1; }
+.seat-left { grid-column: 1; grid-row: 2; align-self: center; display: flex; flex-direction: column; }
+.seat-right { grid-column: 3; grid-row: 2; align-self: center; display: flex; flex-direction: column; }
+
+.seat-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  font-family: var(--zh);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold);
+  background: radial-gradient(circle at 35% 28%, rgba(232, 195, 122, 0.2), rgba(0, 0, 0, 0.35));
+  border: 1px solid rgba(232, 195, 122, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.seat.active .avatar {
+  color: #1b160c;
+  background: linear-gradient(160deg, #ffe5ac, #d5a453);
+  border-color: #ffeac0;
+  box-shadow: 0 0 16px rgba(232, 195, 122, 0.55);
+}
+.seat-id { min-width: 0; flex: 1; }
+.seat-name { font-size: 12.5px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat-sub { font-size: 9.5px; color: var(--dim); margin-top: 2px; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  padding: 3px 7px 3px 5px;
+  flex: 0 0 auto;
+}
+.back-dot {
+  width: 7px;
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(155deg, #2a7a62, #12463a);
+  box-shadow: inset 0 0 0 1px rgba(232, 195, 122, 0.35);
+  display: inline-block;
+}
+
+.meld-row { display: flex; flex-wrap: wrap; gap: 5px 7px; margin-top: 7px; align-items: center; }
+.meld { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 5px; background: rgba(0, 0, 0, 0.18); }
+.meld.kong { box-shadow: inset 0 0 0 1px rgba(232, 195, 122, 0.3); }
+
+.river {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  gap: 3px;
+  margin-top: 8px;
+  align-content: start;
+  justify-content: start;
+  min-height: 22px;
+}
+.river-top { grid-template-columns: repeat(8, max-content); justify-content: center; margin-top: 6px; }
+.river-empty { grid-column: 1 / -1; font-size: 10px; color: rgba(255, 255, 255, 0.25); padding: 3px 0; text-align: center; }
+.river .tile.tiny { --tw: 20px; }
+.seat-left .river .tile.tiny, .seat-right .river .tile.tiny { --tw: clamp(15px, 3.9vw, 21px); }
+.seat-top .river .tile.tiny { --tw: clamp(16px, 2.3vw, 22px); }
+.river .tile.last {
+  box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(232, 195, 122, 0.35), 0 2px 0 #b6a584 !important;
+}
+
+/* Center console */
+
+.center {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1vw, 10px);
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.compass {
+  position: relative;
+  width: clamp(146px, 18.5vw, 192px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(10, 38, 31, 0.94) 0%, rgba(4, 19, 16, 0.86) 72%);
+  border: 1px solid rgba(232, 195, 122, 0.38);
+  box-shadow: inset 0 0 0 6px rgba(232, 195, 122, 0.055), inset 0 0 32px rgba(0, 0, 0, 0.55), 0 12px 28px rgba(0, 0, 0, 0.32);
+  flex: 0 0 auto;
+}
+.compass::before {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  border: 1px dashed rgba(232, 195, 122, 0.22);
+  pointer-events: none;
+}
+.compass::after {
+  content: "";
+  position: absolute;
+  inset: 27%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 195, 122, 0.1), transparent 70%);
+  pointer-events: none;
+}
+.compass-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.round-tag { font-size: 8px; letter-spacing: 0.2em; color: var(--gold); opacity: 0.8; font-weight: 700; margin-bottom: 3px; white-space: nowrap; }
+.wall-num { font-family: var(--serif); font-size: clamp(29px, 3.4vw, 39px); font-weight: 700; line-height: 0.95; color: var(--cream); }
+.wall-label { font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin-top: 5px; }
+.wind-mark {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--zh);
+  font-size: 15px;
+  color: rgba(245, 238, 223, 0.42);
+  border: 1px solid transparent;
+  transition: all 0.3s ease;
+  z-index: 3;
+}
+.wind-mark.n { top: 5px; left: 50%; transform: translateX(-50%); }
+.wind-mark.e { right: 5px; top: 50%; transform: translateY(-50%); }
+.wind-mark.s { bottom: 5px; left: 50%; transform: translateX(-50%); }
+.wind-mark.w { left: 5px; top: 50%; transform: translateY(-50%); }
+.wind-mark.active {
+  color: #1b160c;
+  background: linear-gradient(160deg, #ffe6ae, #d3a251);
+  border-color: #ffeac1;
+  box-shadow: 0 0 16px rgba(232, 195, 122, 0.62);
+  font-weight: 700;
+}
+
+.center-drop {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 11px 6px 7px;
+  border-radius: 13px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  min-height: 54px;
+  max-width: 100%;
+  transition: all 0.25s ease;
+}
+.center-drop.urgent {
+  border-color: rgba(232, 195, 122, 0.55);
+  background: rgba(232, 195, 122, 0.09);
+  box-shadow: 0 0 26px rgba(232, 195, 122, 0.14);
+}
+.center-drop .tile.drop-tile { --tw: clamp(34px, 4vw, 42px); }
+.drop-none {
+  width: clamp(34px, 4vw, 42px);
+  height: calc(clamp(34px, 4vw, 42px) * 1.36);
+  border-radius: 7px;
+  border: 1px dashed rgba(232, 195, 122, 0.25);
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+  font-size: 9px;
+  text-align: center;
+  line-height: 1.2;
+  padding: 2px;
+}
+.drop-meta { min-width: 0; }
+.drop-label { font-size: 8.5px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold); font-weight: 700; white-space: nowrap; }
+.drop-by { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+
+.status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.35;
+  padding: 0 4px;
+  max-width: 100%;
+}
+.status-line.mine { color: var(--cream); }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex: 0 0 auto; }
+.status-line.mine .status-dot { background: var(--gold); box-shadow: 0 0 10px rgba(232, 195, 122, 0.8); animation: pulseDot 1.8s ease-in-out infinite; }
+@keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+
+/* User zone */
+
+.user-zone {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  border-top: 1px dashed rgba(232, 195, 122, 0.16);
+  padding-top: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.user-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.user-id { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.user-id .avatar { width: 27px; height: 27px; font-size: 14px; color: #1b160c; background: linear-gradient(160deg, #ffe5ac, #d5a453); border-color: #ffeac0; box-shadow: 0 0 14px rgba(232, 195, 122, 0.35); }
+.user-melds { display: flex; flex-wrap: wrap; gap: 5px 7px; align-items: center; margin-left: auto; }
+.user-melds .meld { background: rgba(0, 0, 0, 0.22); }
+.melds-label { font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); margin-right: 2px; }
+
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-height: 40px;
+  padding: 1px 0;
+}
+.action-idle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.action-idle .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgba(232, 195, 122, 0.7); }
+.claim-group { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.claim-prompt { font-size: 11.5px; color: var(--muted); margin-right: 2px; }
+.claim-prompt b { color: var(--cream); }
+.chow-mini { font-family: var(--zh); font-size: 11px; opacity: 0.75; margin-left: 2px; }
+.fan-warn { font-size: 11px; color: #f2c38a; background: rgba(227, 95, 84, 0.1); border: 1px solid rgba(227, 95, 84, 0.25); border-radius: 999px; padding: 6px 11px; }
+
+.river-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.river-label { font-size: 8.5px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); white-space: nowrap; flex: 0 0 auto; }
+.user-river {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 0;
+  min-height: 20px;
+  flex: 1;
+  align-items: center;
+}
+.user-river .tile.tiny { --tw: clamp(17px, 2.3vw, 22px); }
+.user-river .river-empty { text-align: left; padding: 0; }
+
+.hand {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(2px, 0.45cqw, 5px);
+  padding: 5px 0 4px;
+  min-height: 58px;
+  flex-wrap: nowrap;
+}
+.hand .tile { --tw: clamp(18px, calc((100cqw - 46px) / 14), 48px); }
+.hand .tile.hand-tile { cursor: pointer; }
+.hand .tile:disabled { opacity: 1; }
+.drawn-gap { flex: 0 0 clamp(6px, 1.4cqw, 15px); align-self: stretch; position: relative; }
+.drawn-gap::after { content: ""; position: absolute; left: 50%; top: 12%; bottom: 12%; width: 1px; background: linear-gradient(transparent, rgba(232, 195, 122, 0.28), transparent); }
+.hand-empty { color: var(--dim); font-size: 12px; padding: 18px 0; }
+.hand-foot { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 10px; color: var(--dim); letter-spacing: 0.02em; flex-wrap: wrap; }
+.hand-foot .dot-sep { opacity: 0.5; }
+
+.table-toast {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: rgba(8, 22, 18, 0.94);
+  border: 1px solid rgba(232, 195, 122, 0.4);
+  color: var(--cream);
+  font-size: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  animation: toastIn 0.25s ease both;
+  max-width: 90%;
+  text-align: center;
+}
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* Coach bar */
+
+.coach-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
+  min-height: 48px;
+}
+.coach-left { display: flex; align-items: flex-start; gap: 9px; min-width: 0; flex: 1 1 260px; }
+.coach-icon { color: var(--gold); flex: 0 0 auto; margin-top: 1px; }
+.coach-icon svg { width: 16px; height: 16px; display: block; }
+.coach-text { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.coach-text b { color: var(--cream); font-weight: 700; }
+.coach-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.coach-bar.muted { justify-content: space-between; }
+.coach-off { font-size: 12px; color: var(--dim); }
+
+.table-foot { text-align: center; font-size: 10.5px; color: var(--dim); letter-spacing: 0.03em; margin-top: 12px; line-height: 1.5; }
+
+/* Result overlay */
+
+.result-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 2vw, 22px);
+  border-radius: clamp(16px, 2vw, 22px);
+  background: rgba(3, 13, 11, 0.74);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  overflow: auto;
+  animation: fadeIn 0.28s ease both;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.result-card {
+  position: relative;
+  container-type: inline-size;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  background: linear-gradient(165deg, #16463a 0%, #0d3128 48%, #09241e 100%);
+  border: 1px solid rgba(232, 195, 122, 0.4);
+  border-radius: 22px;
+  padding: clamp(16px, 2.4vw, 24px);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  text-align: center;
+  animation: cardIn 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.result-card::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 16px;
+  border: 1px solid rgba(232, 195, 122, 0.14);
+  pointer-events: none;
+}
+.seal {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--red);
+  color: #ff7a6d;
+  font-family: var(--zh);
+  font-size: 20px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transform: rotate(-8deg);
+  background: rgba(227, 95, 84, 0.08);
+  opacity: 0.92;
+  z-index: 1;
+}
+.result-eyebrow { font-size: 9.5px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+.result-title { font-family: var(--serif); font-size: clamp(24px, 3.4vw, 33px); line-height: 1.1; margin: 7px 0 4px; color: var(--cream); letter-spacing: 0.005em; }
+.result-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.fan-hero { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 9px 0 2px; }
+.fan-number { font-family: var(--serif); font-weight: 700; font-size: clamp(42px, 6vw, 58px); line-height: 1; color: var(--gold); text-shadow: 0 4px 22px rgba(232, 195, 122, 0.25); }
+.fan-unit { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); opacity: 0.8; }
+.cap-note { font-size: 10px; color: var(--dim); margin-left: 4px; }
+.result-hand { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2px; margin: 11px 0 13px; padding: 8px 2px 6px; }
+.result-hand .tile.reveal-tile { --tw: clamp(18px, calc((100cqw - 50px) / 14), 35px); }
+.result-hand .meld { margin-left: 4px; background: rgba(0, 0, 0, 0.24); }
+.fan-list { text-align: left; border-top: 1px solid rgba(232, 195, 122, 0.16); padding-top: 8px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 1px; }
+.fan-row { display: grid; grid-template-columns: 34px minmax(44px, auto) minmax(0, 1fr); align-items: baseline; column-gap: 8px; row-gap: 0; padding: 5px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.045); }
+.fan-row:last-child { border-bottom: 0; }
+.fan-val { font-size: 11px; font-weight: 750; color: var(--gold); white-space: nowrap; }
+.fan-zh { font-family: var(--zh); font-size: 13px; font-weight: 700; color: var(--cream); white-space: nowrap; }
+.fan-en { font-size: 12px; color: var(--muted); }
+.fan-note { grid-column: 2 / -1; font-size: 10.5px; color: var(--dim); margin-top: 1px; line-height: 1.35; }
+
+/* ---------------- Drills ---------------- */
+
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin: 6px 2px 16px; }
+.page-head h1 { font-family: var(--serif); font-size: clamp(26px, 3.6vw, 38px); line-height: 1.1; margin: 8px 0 8px; letter-spacing: 0.005em; font-weight: 700; }
+.page-head h1 em { font-style: italic; color: var(--gold); font-weight: 600; }
+.lede { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; max-width: 560px; }
+.drill-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.stat-card { padding: 9px 12px; border-radius: 13px; border: 1px solid var(--line2); background: rgba(255, 255, 255, 0.04); min-width: 90px; }
+.stat-card .sc-label { font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.stat-card .sc-val { margin-top: 3px; font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--cream); line-height: 1; }
+.stat-card .sc-val small { font-family: var(--sans); font-size: 10px; color: var(--muted); font-weight: 500; margin-left: 2px; }
+.stat-card.gold .sc-val { color: var(--gold); }
+
+.drill-subnav { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(0, 0, 0, 0.25); width: max-content; max-width: 100%; margin-bottom: 12px; }
+.subtab { border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 8px 15px; font-size: 12.5px; font-weight: 650; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.18s ease; white-space: nowrap; }
+.subtab:hover { color: var(--cream); }
+.subtab.active { color: #1b160c; background: linear-gradient(160deg, #ffe5ac, #d6a553); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); }
+.subtab .sub-zh { font-family: var(--zh); font-size: 11px; opacity: 0.6; }
+
+.drill-card {
+  position: relative;
+  border-radius: 22px;
+  border: 1px solid rgba(232, 195, 122, 0.2);
+  background:
+    radial-gradient(700px 240px at 50% -10%, rgba(31, 107, 86, 0.4) 0%, rgba(31, 107, 86, 0) 70%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 100%);
+  box-shadow: 0 26px 50px -30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: clamp(14px, 2.4vw, 24px);
+  overflow: hidden;
+  container-type: inline-size;
+}
+.drill-inner { max-width: 900px; margin: 0 auto; }
+.drill-prompt { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; text-align: center; margin-bottom: 16px; font-size: 14px; color: var(--cream); }
+.prompt-badge { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(232, 195, 122, 0.3); background: rgba(232, 195, 122, 0.08); color: var(--gold); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; white-space: nowrap; }
+.inline-tile { display: inline-flex; align-items: center; padding: 2px 7px 2px 6px; border-radius: 6px; background: linear-gradient(155deg, #fffdf6, #e9dfc9); color: #a43a2e; font-family: var(--zh); font-weight: 700; font-size: 13px; box-shadow: 0 2px 0 #b6a584; white-space: nowrap; }
+.inline-tile.s-wan { color: #a43a2e; }
+.inline-tile.s-tong { color: #235e8c; }
+.inline-tile.s-suo { color: #1e7a56; }
+.inline-tile.honor { color: #3a423d; }
+.inline-tile.d-red { color: #b9382f; }
+.inline-tile.d-green { color: #1e7b56; }
+.inline-tile.d-white { color: #356897; }
+
+.drill-tray { display: flex; align-items: flex-end; justify-content: center; gap: clamp(2px, 0.5cqw, 5px); padding: 8px 0 12px; flex-wrap: nowrap; }
+.drill-tray .tile.drill-tile { --tw: clamp(20px, calc((100cqw - 50px) / 14), 48px); }
+.drill-tray .drawn-gap { flex: 0 0 clamp(7px, 1.8cqw, 20px); align-self: stretch; position: relative; }
+.drill-tray .drawn-gap::after { content: ""; position: absolute; left: 50%; top: 8%; bottom: 8%; width: 1px; background: linear-gradient(transparent, rgba(232, 195, 122, 0.35), transparent); }
+.drill-tray.disabled .tile { cursor: default; }
+.tray-caption { text-align: center; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); margin-top: -4px; }
+.tray-legend { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 9px; font-size: 10.5px; color: var(--dim); }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.legend-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend-swatch.gold { background: var(--gold); }
+.legend-swatch.jade { background: var(--jade); }
+.legend-swatch.red { background: var(--red); }
+
+.dealing { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 54px 10px; color: var(--muted); font-size: 13px; }
+.spinner { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(232, 195, 122, 0.2); border-top-color: var(--gold); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.reveal { margin-top: 8px; animation: revealIn 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes revealIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.verdict { display: flex; align-items: flex-start; gap: 11px; padding: 12px 14px; border-radius: 15px; border: 1px solid var(--line2); background: rgba(0, 0, 0, 0.18); }
+.verdict.good { border-color: rgba(99, 214, 166, 0.35); background: rgba(99, 214, 166, 0.075); }
+.verdict.ok { border-color: rgba(232, 195, 122, 0.35); background: rgba(232, 195, 122, 0.07); }
+.verdict.bad { border-color: rgba(227, 95, 84, 0.35); background: rgba(227, 95, 84, 0.07); }
+.verdict-icon { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; font-size: 15px; font-weight: 800; background: rgba(255, 255, 255, 0.08); }
+.verdict.good .verdict-icon { color: var(--jade); background: rgba(99, 214, 166, 0.14); }
+.verdict.ok .verdict-icon { color: var(--gold); background: rgba(232, 195, 122, 0.14); }
+.verdict.bad .verdict-icon { color: var(--red); background: rgba(227, 95, 84, 0.14); }
+.verdict-icon svg { width: 15px; height: 15px; }
+.verdict-title { font-family: var(--serif); font-size: 19px; font-weight: 700; line-height: 1.15; color: var(--cream); }
+.verdict-sub { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 3px; }
+.verdict-sub b { color: var(--cream); }
+
+.analysis-wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+.analysis-card { border: 1px solid var(--line2); border-radius: 15px; background: rgba(0, 0, 0, 0.16); padding: 11px 12px; min-width: 0; }
+.ac-title { font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); font-weight: 700; margin-bottom: 7px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ac-title span { color: var(--dim); letter-spacing: 0.04em; text-transform: none; font-weight: 500; font-size: 10px; }
+.arow { display: grid; grid-template-columns: 25px minmax(42px, auto) 56px minmax(28px, 1fr) 26px; align-items: center; gap: 7px; padding: 4px 4px; border-radius: 8px; }
+.arow.head { padding: 0 4px 4px; font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.arow .tile.mini { --tw: 24px; }
+.arow-name { font-size: 12px; font-weight: 650; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arow-name em { font-style: normal; font-size: 9px; color: var(--gold); margin-left: 4px; letter-spacing: 0.02em; }
+.arow-sh { font-size: 10px; color: var(--dim); white-space: nowrap; }
+.arow-bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; min-width: 24px; }
+.arow-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, rgba(232, 195, 122, 0.55), var(--gold)); }
+.arow-num { font-size: 12px; font-weight: 750; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.arow-off { font-size: 8.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); opacity: 0.7; }
+.arow.best { background: rgba(232, 195, 122, 0.09); }
+.arow.best .arow-name, .arow.best .arow-num { color: var(--cream); }
+.arow.best .arow-sh { color: var(--gold); }
+.arow.mine { box-shadow: inset 2px 0 0 var(--red); }
+.arow.best.mine { box-shadow: inset 2px 0 0 var(--jade); }
+.arow.mine .arow-name em { color: var(--red); }
+.arow.best.mine .arow-name em { color: var(--jade); }
+.waits-card { display: flex; flex-direction: column; gap: 8px; }
+.wait-tiles { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.wait-tiles .tile { --tw: 28px; }
+.wait-copy { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.wait-copy b { color: var(--cream); }
+.shanten-flow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.flow-pill { padding: 4px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line2); white-space: nowrap; }
+.flow-pill.gold { color: var(--gold); border-color: rgba(232, 195, 122, 0.3); background: rgba(232, 195, 122, 0.08); }
+.flow-arrow { color: var(--dim); }
+
+.drill-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.drill-tip { font-size: 10.5px; color: var(--dim); line-height: 1.45; flex: 1 1 200px; }
+.key-hint { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 5px; background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(0, 0, 0, 0.15); font-size: 9px; font-weight: 700; opacity: 0.65; }
+
+/* Quiz */
+
+.quiz-tray { display: flex; align-items: flex-end; justify-content: center; gap: clamp(2px, 0.5cqw, 5px); padding: 8px 0 14px; flex-wrap: nowrap; }
+.quiz-tray .tile { --tw: clamp(20px, calc((100cqw - 44px) / 13), 48px); }
+.quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; max-width: 720px; margin: 2px auto 0; }
+.quiz-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line2);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--cream);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.18s ease;
+  min-width: 0;
+}
+.quiz-opt:hover:not(:disabled) { border-color: rgba(232, 195, 122, 0.45); background: rgba(232, 195, 122, 0.07); transform: translateY(-2px); }
+.quiz-opt:disabled { cursor: default; }
+.quiz-letter { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; font-size: 10.5px; font-weight: 750; color: var(--muted); border: 1px solid var(--line2); background: rgba(0, 0, 0, 0.16); }
+.quiz-opt .opt-tiles { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; flex: 1; min-width: 0; }
+.quiz-opt .tile { --tw: 27px; pointer-events: none; }
+.quiz-mark { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; display: none; place-items: center; font-size: 13px; font-weight: 800; }
+.quiz-opt.correct { border-color: rgba(99, 214, 166, 0.65); background: rgba(99, 214, 166, 0.1); }
+.quiz-opt.correct .quiz-letter { color: var(--jade); border-color: rgba(99, 214, 166, 0.5); }
+.quiz-opt.correct .quiz-mark { display: grid; color: var(--jade); background: rgba(99, 214, 166, 0.14); }
+.quiz-opt.wrong { border-color: rgba(227, 95, 84, 0.6); background: rgba(227, 95, 84, 0.08); }
+.quiz-opt.wrong .quiz-letter { color: var(--red); border-color: rgba(227, 95, 84, 0.5); }
+.quiz-opt.wrong .quiz-mark { display: grid; color: var(--red); background: rgba(227, 95, 84, 0.14); }
+.quiz-opt.dim { opacity: 0.55; }
+
+/* ---------------- Guide ---------------- */
+
+.guide-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: stretch; margin-bottom: 16px; }
+.guide-intro { padding: 20px 22px; border-radius: 22px; border: 1px solid rgba(232, 195, 122, 0.2); background: radial-gradient(600px 220px at 10% 0%, rgba(31, 107, 86, 0.4), transparent 70%), linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)); }
+.guide-intro h1 { font-family: var(--serif); font-size: clamp(26px, 3.4vw, 36px); line-height: 1.12; margin: 8px 0 10px; font-weight: 700; }
+.guide-intro h1 em { color: var(--gold); font-style: italic; font-weight: 600; }
+.guide-intro p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.rule-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rule-chip { padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line2); background: rgba(255, 255, 255, 0.035); }
+.rule-chip .rc-num { font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--gold); line-height: 1; }
+.rule-chip .rc-label { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin-top: 5px; }
+.rule-chip .rc-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+
+.guide-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.guide-card { border-radius: 20px; border: 1px solid var(--line2); background: linear-gradient(165deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.022)); padding: 18px 18px 14px; min-width: 0; }
+.guide-card h2 { font-family: var(--serif); font-size: 21px; margin: 0 0 4px; font-weight: 700; }
+.guide-card .gc-sub { font-size: 11.5px; color: var(--dim); line-height: 1.45; margin-bottom: 12px; }
+.fan-group { margin-top: 12px; }
+.fan-group-title { display: flex; align-items: center; gap: 8px; font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+.fan-group-title::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, rgba(232, 195, 122, 0.24), transparent); }
+.fan-ref { display: grid; grid-template-columns: 34px minmax(48px, auto) minmax(0, 1fr); gap: 3px 9px; align-items: baseline; padding: 5px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.045); }
+.fan-ref:last-child { border-bottom: 0; }
+.fan-ref .fr-val { color: var(--gold); font-size: 11px; font-weight: 750; white-space: nowrap; }
+.fan-ref .fr-zh { font-family: var(--zh); color: var(--cream); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.fan-ref .fr-en { color: var(--muted); font-size: 11.5px; }
+.fan-ref .fr-note { grid-column: 2 / -1; color: var(--dim); font-size: 10.5px; line-height: 1.35; }
+
+.strategy-list { display: flex; flex-direction: column; gap: 9px; margin: 10px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.strategy-list li { position: relative; padding-left: 28px; font-size: 12.5px; line-height: 1.55; color: var(--muted); counter-increment: step; }
+.strategy-list li::before { content: counter(step); position: absolute; left: 0; top: 1px; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; font-size: 9.5px; font-weight: 750; color: var(--gold); background: rgba(232, 195, 122, 0.1); border: 1px solid rgba(232, 195, 122, 0.25); }
+.strategy-list b { color: var(--cream); }
+.house-list { margin: 8px 0 0; padding: 0 0 0 16px; color: var(--muted); font-size: 11.5px; line-height: 1.65; }
+.house-list li::marker { color: var(--gold); }
+.guide-side { display: flex; flex-direction: column; gap: 16px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; background: transparent; border-left: 0; border-right: 0; border-top: 0; width: 100%; color: inherit; text-align: left; }
+.setting-row:first-of-type { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.setting-copy { font-size: 12.5px; font-weight: 600; color: var(--cream); }
+.setting-copy small { display: block; font-weight: 400; font-size: 10.5px; color: var(--dim); margin-top: 2px; line-height: 1.4; }
+.switch { position: relative; width: 36px; height: 20px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.1); flex: 0 0 auto; transition: all 0.2s ease; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #cfd8d3; transition: all 0.2s ease; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+.switch.on { background: linear-gradient(160deg, #f0c97d, #c99846); border-color: rgba(255, 232, 180, 0.5); }
+.switch.on::after { left: 18px; background: #231c0f; }
+
+/* ---------------- Settings popover ---------------- */
+
+.settings-backdrop { position: fixed; inset: 0; z-index: 50; background: transparent; }
+.settings-pop {
+  position: absolute;
+  top: 58px;
+  right: 4px;
+  width: min(290px, calc(100vw - 24px));
+  z-index: 61;
+  background: linear-gradient(165deg, #153c33 0%, #0c2922 100%);
+  border: 1px solid rgba(232, 195, 122, 0.38);
+  border-radius: 18px;
+  padding: 14px 15px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  animation: popIn 0.18s ease both;
+}
+@keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.pop-title { font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-bottom: 8px; }
+.settings-pop .setting-row { padding: 9px 0; }
+.settings-pop .btn { width: 100%; margin-top: 11px; }
+
+/* ---------------- Narrow panes: two rows of larger tiles ---------------- */
+
+@container (max-width: 560px) {
+  .hand { flex-wrap: wrap; gap: 3px; row-gap: 7px; padding: 7px 0 5px; }
+  .hand .tile { --tw: clamp(28px, calc((100cqw - 32px) / 7), 42px); }
+  .hand .drawn-gap { flex: 0 0 6px; }
+  .drill-tray { flex-wrap: wrap; gap: 3px; row-gap: 8px; padding: 8px 0 14px; }
+  .drill-tray .tile.drill-tile { --tw: clamp(28px, calc((100cqw - 36px) / 7), 42px); }
+  .drill-tray .drawn-gap { flex: 0 0 6px; }
+  .quiz-tray { flex-wrap: wrap; gap: 3px; row-gap: 8px; padding: 8px 0 16px; }
+  .quiz-tray .tile { --tw: clamp(28px, calc((100cqw - 25px) / 7), 42px); }
+  .result-hand .tile.reveal-tile { --tw: clamp(24px, calc((100cqw - 16px) / 10), 33px); }
+}
+
+/* ---------------- Responsive ---------------- */
+
+@media (max-width: 900px) {
+  #app { padding: 16px 16px 36px; }
+  .brand-sub { display: none; }
+  .tabs { order: 5; flex-basis: 100%; justify-content: center; margin: 0; }
+  .top-right { margin-left: auto; }
+  .topbar { gap: 10px; padding-bottom: 12px; }
+  .guide-hero, .guide-grid { grid-template-columns: 1fr; }
+  .guide-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
+@media (max-width: 720px) {
+  .table { grid-template-columns: minmax(74px, 0.95fr) minmax(0, 1.5fr) minmax(74px, 0.95fr); gap: 6px; padding: 8px; min-height: 0; }
+  .seat { padding: 6px; border-radius: 12px; }
+  .seat-head { gap: 5px; }
+  .avatar { width: 25px; height: 25px; font-size: 13px; }
+  .seat-name { font-size: 11px; }
+  .seat-sub { display: none; }
+  .count-chip { font-size: 10px; padding: 2px 5px 2px 4px; }
+  .back-dot { width: 6px; height: 8px; }
+  .seat-left .river, .seat-right .river { gap: 2px; margin-top: 6px; }
+  .seat-top .river { margin-top: 5px; gap: 2px; }
+  .compass { width: clamp(120px, 28vw, 156px); }
+  .wind-mark { width: 24px; height: 24px; font-size: 13px; }
+  .wind-mark.n { top: 3px; } .wind-mark.e { right: 3px; } .wind-mark.s { bottom: 3px; } .wind-mark.w { left: 3px; }
+  .round-tag { font-size: 7px; }
+  .wall-label { font-size: 7px; letter-spacing: 0.08em; }
+  .wall-num { font-size: 28px; }
+  .center { gap: 6px; }
+  .center-drop { padding: 4px 8px 4px 5px; gap: 7px; min-height: 42px; border-radius: 10px; }
+  .drop-by { font-size: 10px; max-width: 110px; }
+  .status-line { font-size: 10.5px; }
+  .user-zone { padding-top: 7px; gap: 4px; }
+  .user-id .avatar { width: 24px; height: 24px; font-size: 13px; }
+  .action-bar { min-height: 36px; gap: 5px; }
+  .btn { padding: 8px 12px; font-size: 12px; }
+  .btn.sm { padding: 6px 10px; font-size: 11px; }
+  .claim-prompt { flex-basis: 100%; text-align: center; margin: 0; }
+  .analysis-wrap { grid-template-columns: 1fr; }
+  .guide-side { grid-template-columns: 1fr; }
+  .page-head { align-items: flex-start; margin-bottom: 12px; }
+  .drill-stats { width: 100%; }
+  .stat-card { flex: 1; min-width: 0; }
+  .result-card { border-radius: 18px; }
+  .seal { width: 34px; height: 34px; font-size: 17px; top: 12px; right: 12px; }
+  .fan-row { grid-template-columns: 30px minmax(40px, auto) minmax(0, 1fr); column-gap: 6px; }
+}
+
+@media (max-width: 520px) {
+  #app { padding: 12px 10px 30px; }
+  .brand-mark { width: 36px; height: 46px; font-size: 21px; }
+  .brand-name { font-size: 20px; }
+  .brand { min-width: 0; gap: 9px; }
+  .stat-pill { padding: 6px 8px; font-size: 9px; }
+  .stat-pill b { font-size: 12px; }
+  .icon-btn { width: 32px; height: 32px; }
+  .tab { padding: 7px 14px; font-size: 12px; }
+  .tab .tab-zh { display: none; }
+  .table-shell { padding: 6px; border-radius: 18px; }
+  .table { grid-template-columns: minmax(68px, 0.9fr) minmax(0, 1.55fr) minmax(68px, 0.9fr); padding: 6px; gap: 5px; border-radius: 14px; }
+  .seat { padding: 5px; }
+  .seat-head { gap: 3px; flex-wrap: wrap; }
+  .seat-top .seat-head { flex-wrap: nowrap; justify-content: center; }
+  .count-chip { margin-left: auto; }
+  .seat-top .count-chip { margin-left: 0; }
+  .seat-left .river .tile.tiny, .seat-right .river .tile.tiny { --tw: clamp(14px, 3.85vw, 19px); }
+  .seat-top .river .tile.tiny { --tw: clamp(15px, 4vw, 20px); }
+  .meld-row { gap: 4px; margin-top: 5px; }
+  .tile.meld-t { --tw: 19px; }
+  .tile.meld-t.tiny { --tw: 15px; }
+  .compass { width: clamp(112px, 31vw, 142px); }
+  .wall-num { font-size: 25px; }
+  .center-drop .tile.drop-tile { --tw: 32px; }
+  .drop-none { width: 32px; height: 43px; }
+  .drop-by { max-width: 88px; }
+  .hand-foot { font-size: 9px; gap: 5px; }
+  .coach-bar { padding: 9px 11px; border-radius: 13px; margin-top: 9px; }
+  .coach-text { font-size: 11.5px; }
+  .table-foot { font-size: 9.5px; margin-top: 9px; }
+  .page-head h1 { font-size: 25px; }
+  .lede { font-size: 12px; }
+  .drill-card { border-radius: 17px; padding: 12px 10px 14px; }
+  .drill-prompt { font-size: 12.5px; margin-bottom: 10px; gap: 6px; }
+  .prompt-badge { font-size: 8px; padding: 4px 8px; }
+  .quiz-options { grid-template-columns: 1fr; gap: 7px; }
+  .quiz-opt { padding: 8px 10px; }
+  .quiz-opt .tile { --tw: 25px; }
+  .verdict { padding: 10px 11px; gap: 8px; }
+  .verdict-title { font-size: 17px; }
+  .verdict-sub { font-size: 11.5px; }
+  .analysis-card { padding: 9px 8px; }
+  .arow { grid-template-columns: 23px minmax(36px, auto) 50px minmax(20px, 1fr) 22px; gap: 5px; padding: 4px 2px; }
+  .arow .tile.mini { --tw: 22px; }
+  .arow-name { font-size: 11px; }
+  .arow-name em { font-size: 8px; margin-left: 2px; }
+  .arow-sh { font-size: 9.5px; }
+  .arow.head { font-size: 8px; letter-spacing: 0.06em; }
+  .wait-tiles .tile { --tw: 25px; }
+  .guide-intro { padding: 16px; border-radius: 18px; }
+  .guide-card { padding: 15px 13px 11px; border-radius: 17px; }
+  .rule-chip { padding: 10px; }
+  .fan-ref { grid-template-columns: 30px minmax(42px, auto) minmax(0, 1fr); gap: 3px 6px; }
+  .fan-ref .fr-zh { font-size: 12px; }
+  .fan-ref .fr-en { font-size: 11px; }
+  .result-card { padding: 11px 10px 12px; }
+  .result-title { padding: 0 24px; font-size: 22px; margin: 5px 0 3px; }
+  .fan-hero { margin: 5px 0 0; }
+  .fan-number { font-size: 38px; }
+  .result-hand { margin: 8px 0 9px; padding: 6px 2px 4px; row-gap: 5px; }
+  .fan-list { padding-top: 6px; margin-bottom: 10px; }
+  .fan-row { padding: 4px 2px; }
+  .result-card .btn.lg { padding: 10px 20px; font-size: 13px; }
+  .fan-en { font-size: 11px; }
+  .fan-note { font-size: 10px; }
+}
+
+@media (max-width: 520px) {
+  .top-right .stat-pill:first-child { display: none; }
+  .brand-name { font-size: 19px; }
+}
+
+@media (max-width: 390px) {
+  .table { grid-template-columns: minmax(60px, 0.85fr) minmax(0, 1.6fr) minmax(60px, 0.85fr); }
+  .avatar { width: 22px; height: 22px; font-size: 12px; }
+  .seat-name { font-size: 10px; }
+  .compass { width: 108px; }
+  .wind-mark { width: 22px; height: 22px; font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* ============================================================
+   Readability pass — larger type, brighter secondary text
+   ============================================================ */
+
+:root {
+  --cream: #fcf7ec;
+  --muted: #c8d7cf;
+  --dim: #9fb3a9;
+  --gold: #f0cc84;
+  --line: rgba(240, 210, 150, 0.24);
+  --line2: rgba(255, 255, 255, 0.13);
+}
+
+html, body { font-size: 15.5px; }
+
+.brand-name { font-size: 26px; }
+.brand-sub { font-size: 11px; letter-spacing: 0.16em; opacity: 1; }
+.brand-mark { font-size: 27px; }
+.tab { font-size: 14.5px; padding: 9px 18px; }
+.tab .tab-zh { font-size: 11.5px; opacity: 0.72; }
+.stat-pill { font-size: 12px; padding: 8px 12px; }
+.stat-pill b { font-size: 16px; }
+.icon-btn { width: 38px; height: 38px; }
+.icon-btn svg { width: 19px; height: 19px; }
+
+.btn { font-size: 14.5px; padding: 10px 17px; }
+.btn.sm { font-size: 13px; padding: 8px 13px; }
+.btn.lg { font-size: 15.5px; padding: 13px 26px; }
+.btn svg { width: 16px; height: 16px; }
+.fan-badge { font-size: 12.5px; padding: 3px 8px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.18em; }
+
+/* Seats and table chrome */
+.seat { padding: 9px; }
+.avatar { width: 32px; height: 32px; font-size: 17px; }
+.seat-name { font-size: 14.5px; }
+.seat-sub { font-size: 11.5px; margin-top: 2px; color: var(--dim); }
+.count-chip { font-size: 12.5px; padding: 4px 8px 4px 6px; gap: 5px; color: var(--muted); }
+.back-dot { width: 8px; height: 11px; }
+.river-empty { font-size: 11.5px; color: rgba(255, 255, 255, 0.44); }
+
+.compass { width: clamp(160px, 19.5vw, 204px); }
+.round-tag { font-size: 10.5px; letter-spacing: 0.16em; opacity: 0.95; }
+.wall-num { font-size: clamp(34px, 4vw, 44px); }
+.wall-label { font-size: 10px; letter-spacing: 0.11em; color: var(--dim); }
+.wind-mark { width: 32px; height: 32px; font-size: 17px; }
+
+.center-drop { padding: 8px 13px 8px 9px; gap: 10px; min-height: 62px; }
+.center-drop .tile.drop-tile { --tw: clamp(40px, 4.6vw, 48px); }
+.drop-none { width: clamp(40px, 4.6vw, 48px); height: calc(clamp(40px, 4.6vw, 48px) * 1.36); font-size: 10.5px; color: var(--muted); }
+.drop-label { font-size: 11px; letter-spacing: 0.12em; }
+.drop-by { font-size: 13px; max-width: 190px; color: var(--muted); }
+.status-line { font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+
+/* User zone */
+.user-id .avatar { width: 30px; height: 30px; font-size: 15px; }
+.user-id .seat-name { font-size: 15px; }
+.user-id .seat-sub { display: block; font-size: 11.5px; color: var(--dim); }
+.melds-label { font-size: 10.5px; letter-spacing: 0.12em; }
+.action-bar { min-height: 44px; }
+.action-idle { font-size: 14px; padding: 9px 16px; color: var(--muted); }
+.claim-prompt { font-size: 13.5px; color: var(--muted); }
+.chow-mini { font-size: 12.5px; opacity: 0.9; }
+.fan-warn { font-size: 12.5px; }
+.river-label { font-size: 10.5px; letter-spacing: 0.11em; }
+.hand-foot { font-size: 11.5px; color: var(--dim); gap: 8px; }
+.hand-foot .dot-sep { opacity: 0.75; }
+
+.coach-bar { padding: 13px 16px; min-height: 54px; }
+.coach-icon svg { width: 18px; height: 18px; }
+.coach-text { font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+.coach-off { font-size: 14px; color: var(--dim); }
+.coach-actions .btn.sm { font-size: 13px; padding: 8px 13px; }
+.table-foot { font-size: 12px; line-height: 1.55; margin-top: 14px; color: var(--dim); }
+
+/* Result overlay */
+.result-card { padding: clamp(18px, 2.6vw, 26px); }
+.seal { width: 46px; height: 46px; font-size: 23px; }
+.result-eyebrow { font-size: 11px; letter-spacing: 0.18em; }
+.result-title { font-size: clamp(28px, 3.8vw, 38px); }
+.result-sub { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.fan-unit { font-size: 15px; opacity: 0.9; }
+.cap-note { font-size: 11.5px; }
+.fan-list { margin-bottom: 12px; }
+.fan-row { grid-template-columns: 40px minmax(52px, auto) minmax(0, 1fr); column-gap: 10px; padding: 6px 2px; }
+.fan-val { font-size: 13px; }
+.fan-zh { font-size: 15.5px; }
+.fan-en { font-size: 14px; }
+.fan-note { font-size: 12.5px; line-height: 1.4; color: var(--dim); }
+.result-actions { padding-top: 6px; }
+
+/* Drills */
+.page-head h1 { font-size: clamp(30px, 4vw, 42px); }
+.lede { font-size: 15px; line-height: 1.65; }
+.drill-stats .stat-card { padding: 11px 14px; }
+.stat-card .sc-label { font-size: 10.5px; letter-spacing: 0.1em; color: var(--dim); }
+.stat-card .sc-val { font-size: 25px; }
+.stat-card .sc-val small { font-size: 13px; }
+.subtab { font-size: 14.5px; padding: 9px 16px; }
+.subtab .sub-zh { font-size: 12.5px; opacity: 0.72; }
+.drill-card { padding: clamp(16px, 2.6vw, 28px); }
+.drill-prompt { font-size: 16px; margin-bottom: 18px; }
+.prompt-badge { font-size: 11px; padding: 6px 11px; letter-spacing: 0.14em; }
+.inline-tile { font-size: 15px; padding: 3px 8px; }
+.tray-caption { font-size: 11.5px; letter-spacing: 0.08em; margin-top: -2px; color: var(--dim); }
+.tray-legend { font-size: 12.5px; gap: 16px; margin-top: 11px; color: var(--dim); }
+.legend-swatch { width: 12px; height: 12px; }
+.dealing { font-size: 15px; }
+
+.verdict { padding: 14px 16px; gap: 13px; }
+.verdict-icon { width: 32px; height: 32px; font-size: 17px; }
+.verdict-icon svg { width: 17px; height: 17px; }
+.verdict-title { font-size: 23px; }
+.verdict-sub { font-size: 14px; margin-top: 4px; line-height: 1.5; color: var(--muted); }
+.analysis-card { padding: 13px 14px; }
+.ac-title { font-size: 11.5px; letter-spacing: 0.12em; color: var(--dim); margin-bottom: 9px; }
+.ac-title span { font-size: 12px; letter-spacing: 0.01em; color: var(--dim); }
+.arow { grid-template-columns: 30px minmax(54px, auto) 70px minmax(30px, 1fr) 32px; gap: 8px; padding: 5px 4px; }
+.arow .tile.mini { --tw: 28px; }
+.arow.head { font-size: 10.5px; letter-spacing: 0.08em; color: var(--dim); }
+.arow-name { font-size: 14px; color: var(--muted); }
+.arow-name em { font-size: 11px; margin-left: 4px; }
+.arow-sh { font-size: 12.5px; color: var(--dim); }
+.arow-bar { height: 8px; }
+.arow-num { font-size: 14px; color: var(--muted); }
+.arow-off { font-size: 10.5px; letter-spacing: 0.06em; opacity: 0.9; color: var(--dim); }
+.wait-tiles .tile { --tw: 32px; }
+.wait-copy { font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.drill-tip { font-size: 12.5px; line-height: 1.5; color: var(--dim); }
+.key-hint { min-width: 20px; height: 20px; font-size: 11px; opacity: 0.85; }
+.quiz-opt { padding: 12px 14px; gap: 12px; }
+.quiz-letter { width: 28px; height: 28px; font-size: 12.5px; }
+.quiz-opt .tile { --tw: 31px; }
+.quiz-mark { width: 24px; height: 24px; font-size: 15px; }
+
+/* Fan guide */
+.guide-intro { padding: 24px 26px; }
+.guide-intro h1 { font-size: clamp(30px, 3.8vw, 40px); }
+.guide-intro p { font-size: 15px; line-height: 1.65; }
+.rule-chip { padding: 14px 16px; }
+.rule-chip .rc-num { font-size: 29px; }
+.rule-chip .rc-label { font-size: 11px; letter-spacing: 0.1em; color: var(--dim); margin-top: 6px; }
+.rule-chip .rc-sub { font-size: 13px; line-height: 1.45; margin-top: 4px; color: var(--muted); }
+.guide-card { padding: 20px 20px 16px; }
+.guide-card h2 { font-size: 25px; }
+.guide-card .gc-sub { font-size: 13.5px; line-height: 1.5; color: var(--dim); }
+.fan-group-title { font-size: 11px; letter-spacing: 0.12em; }
+.fan-ref { grid-template-columns: 40px minmax(56px, auto) minmax(0, 1fr); gap: 4px 10px; padding: 7px 2px; }
+.fan-ref .fr-val { font-size: 13px; }
+.fan-ref .fr-zh { font-size: 15.5px; }
+.fan-ref .fr-en { font-size: 13.5px; color: var(--muted); }
+.fan-ref .fr-note { font-size: 12.5px; line-height: 1.45; color: var(--dim); }
+.strategy-list li { font-size: 14.5px; line-height: 1.6; padding-left: 32px; }
+.strategy-list li::before { width: 22px; height: 22px; font-size: 11px; }
+.house-list { font-size: 13.5px; line-height: 1.65; }
+.setting-copy { font-size: 14.5px; }
+.setting-copy small { font-size: 12.5px; line-height: 1.45; margin-top: 3px; color: var(--dim); }
+.settings-pop { width: min(320px, calc(100vw - 24px)); padding: 16px 17px; top: 62px; }
+.pop-title { font-size: 11.5px; letter-spacing: 0.14em; }
+
+@media (max-width: 720px) {
+  .seat { padding: 6px; }
+  .avatar { width: 27px; height: 27px; font-size: 14px; }
+  .seat-name { font-size: 13px; }
+  .seat-sub { display: none; }
+  .user-id .seat-sub { display: block; font-size: 11px; color: var(--dim); }
+  .count-chip { font-size: 11.5px; padding: 3px 6px 3px 5px; }
+  .compass { width: clamp(132px, 34vw, 168px); }
+  .wind-mark { width: 28px; height: 28px; font-size: 15px; }
+  .round-tag { font-size: 9.5px; }
+  .wall-label { font-size: 9px; letter-spacing: 0.06em; }
+  .wall-num { font-size: 32px; }
+  .center-drop { padding: 6px 9px 6px 7px; gap: 8px; min-height: 50px; }
+  .center-drop .tile.drop-tile { --tw: 38px; }
+  .drop-none { width: 38px; height: 52px; font-size: 10px; }
+  .drop-label { font-size: 10px; letter-spacing: 0.1em; }
+  .drop-by { font-size: 12px; max-width: 108px; }
+  .status-line { font-size: 12.5px; }
+  .action-bar { min-height: 40px; }
+  .action-idle { font-size: 13px; padding: 8px 13px; }
+  .claim-prompt { font-size: 12.5px; }
+  .btn { font-size: 13.5px; padding: 9px 13px; }
+  .btn.sm { font-size: 12.5px; padding: 7px 11px; }
+  .hand-foot { font-size: 10.5px; }
+  .table-foot { font-size: 11.5px; margin-top: 12px; }
+  .coach-bar { padding: 11px 13px; }
+  .coach-text { font-size: 13.5px; }
+  .result-actions { position: sticky; bottom: -2px; z-index: 2; padding: 10px 0 2px; margin: 0 -4px -2px; background: linear-gradient(180deg, rgba(10, 38, 31, 0) 0%, rgba(10, 38, 31, 0.95) 45%, #0a2a23 100%); }
+  .page-head h1 { font-size: 30px; }
+  .lede { font-size: 14.5px; }
+  .drill-card { padding: 15px 13px 16px; }
+  .drill-prompt { font-size: 15px; }
+  .drill-stats .stat-card { padding: 10px 12px; }
+  .stat-card .sc-label { font-size: 10px; }
+  .stat-card .sc-val { font-size: 23px; }
+  .verdict { padding: 12px 13px; gap: 10px; }
+  .verdict-title { font-size: 21px; }
+  .verdict-sub { font-size: 13.5px; }
+  .analysis-card { padding: 11px 10px; }
+  .arow { grid-template-columns: 28px minmax(50px, auto) 64px minmax(24px, 1fr) 30px; gap: 6px; }
+  .arow-name { font-size: 13.5px; }
+  .arow-sh { font-size: 12px; }
+  .arow-num { font-size: 13.5px; }
+  .wait-copy { font-size: 13px; }
+  .drill-tip { font-size: 12px; }
+  .guide-intro { padding: 18px 18px; }
+  .guide-intro h1 { font-size: 29px; }
+  .guide-intro p { font-size: 14.5px; }
+  .rule-chip { padding: 12px; }
+  .rule-chip .rc-num { font-size: 26px; }
+  .rule-chip .rc-sub { font-size: 12.5px; }
+  .guide-card { padding: 17px 15px 13px; }
+  .guide-card h2 { font-size: 23px; }
+  .guide-card .gc-sub { font-size: 13px; }
+  .fan-ref { grid-template-columns: 36px minmax(50px, auto) minmax(0, 1fr); gap: 4px 7px; }
+  .fan-ref .fr-zh { font-size: 14.5px; }
+  .fan-ref .fr-en { font-size: 13px; }
+  .fan-ref .fr-note { font-size: 12px; }
+  .strategy-list li { font-size: 14px; }
+  .house-list { font-size: 13px; }
+}
+
+@media (max-width: 520px) {
+  .brand-mark { width: 38px; height: 50px; font-size: 24px; }
+  .brand-name { font-size: 22px; }
+  .tab { font-size: 14px; padding: 8px 15px; }
+  .stat-pill { font-size: 11px; padding: 7px 9px; }
+  .stat-pill b { font-size: 14px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .top-right .stat-pill:first-child { display: none; }
+  .seat-left .seat-head, .seat-right .seat-head { flex-wrap: wrap; row-gap: 4px; }
+  .seat-left .count-chip, .seat-right .count-chip { margin-left: 0; }
+  .seat-name { font-size: 12.5px; }
+  .user-id .seat-name { font-size: 14.5px; }
+  .seat-left .river .tile.tiny, .seat-right .river .tile.tiny { --tw: clamp(15px, 4vw, 20px); }
+  .seat-top .river .tile.tiny { --tw: clamp(16px, 4.2vw, 21px); }
+  .compass { width: 132px; }
+  .wall-num { font-size: 31px; }
+  .user-zone { padding-top: 8px; gap: 6px; }
+  .drill-card { padding: 13px 11px 15px; }
+  .drill-prompt { font-size: 14.5px; gap: 7px; margin-bottom: 12px; }
+  .prompt-badge { font-size: 10px; padding: 5px 9px; }
+  .quiz-options { grid-template-columns: 1fr; }
+  .quiz-opt .tile { --tw: 29px; }
+  .analysis-card { padding: 10px 9px; }
+  .arow { grid-template-columns: 27px minmax(46px, auto) 60px minmax(20px, 1fr) 28px; gap: 5px; padding: 4px 2px; }
+  .arow .tile.mini { --tw: 26px; }
+  .arow-name { font-size: 13px; }
+  .arow-name em { font-size: 10px; margin-left: 2px; }
+  .arow-sh { font-size: 11.5px; }
+  .arow.head { font-size: 9.5px; letter-spacing: 0.04em; }
+  .wait-tiles .tile { --tw: 29px; }
+  .result-card { padding: 13px 11px 13px; }
+  .result-title { font-size: 26px; padding: 0 28px; margin: 6px 0 4px; }
+  .result-sub { font-size: 13px; }
+  .result-eyebrow { font-size: 10.5px; }
+  .fan-number { font-size: 42px; }
+  .fan-hero { margin: 4px 0 0; }
+  .result-hand { margin: 8px 0 8px; padding: 5px 2px 3px; }
+  .fan-row { grid-template-columns: 34px minmax(46px, auto) minmax(0, 1fr); column-gap: 7px; padding: 4px 2px; }
+  .fan-val { font-size: 12px; }
+  .fan-zh { font-size: 14.5px; }
+  .fan-en { font-size: 12.5px; }
+  .fan-note { font-size: 11.5px; }
+  .fan-list { padding-top: 6px; margin-bottom: 8px; }
+  .result-actions { padding-top: 8px; }
+  .seal { width: 38px; height: 38px; font-size: 19px; top: 12px; right: 12px; }
+  .fan-group-title { font-size: 10.5px; }
+  .guide-intro h1 { font-size: 27px; }
+  .rule-chip .rc-sub { font-size: 12px; }
+  .settings-pop { width: min(320px, calc(100vw - 20px)); padding: 15px 16px; top: 60px; }
+}
+
+@media (max-width: 390px) {
+  .table { grid-template-columns: minmax(64px, 0.9fr) minmax(0, 1.55fr) minmax(64px, 0.9fr); }
+  .avatar { width: 26px; height: 26px; font-size: 13.5px; }
+  .seat-name { font-size: 12px; }
+  .compass { width: 128px; }
+  .wind-mark { width: 26px; height: 26px; font-size: 14px; }
+}
+
+
+@media (max-width: 520px) {
+  .seat-left .count-chip, .seat-right .count-chip { flex: 0 0 100%; max-width: max-content; margin-left: 0; }
+  .seat-left .seat-id, .seat-right .seat-id { flex: 1 1 0; }
+}
+
+
+@media (max-width: 520px) {
+  .seat-left .seat-head, .seat-right .seat-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 5px; row-gap: 4px; }
+  .seat-left .count-chip, .seat-right .count-chip { grid-column: 1 / -1; justify-self: start; margin-left: 0; }
+}
+
+
+/* Keep the header on one row around the 900–1020px range */
+@media (min-width: 901px) and (max-width: 1020px) {
+  .topbar { gap: 12px; }
+  .brand { gap: 10px; }
+  .brand-name { font-size: 24px; }
+  .brand-sub { font-size: 10.5px; letter-spacing: 0.12em; }
+  .tab { padding: 9px 15px; font-size: 14px; }
+  .top-right { gap: 6px; }
+  .stat-pill { padding: 8px 10px; }
+}
+@media (min-width: 521px) and (max-width: 900px) {
+  .topbar { gap: 10px; }
+  .brand { gap: 10px; }
+  .brand-name { font-size: 24px; }
+}
+
+
+/* ============================================================
+   Prominent action callouts — Pong, Chow, Kong, Win, Pass
+   ============================================================ */
+
+.action-bar { padding: 2px 0; }
+
+.action-panel {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(240, 204, 132, 0.6);
+  background:
+    radial-gradient(620px 180px at 0% 0%, rgba(240, 204, 132, 0.18), transparent 65%),
+    linear-gradient(135deg, #1a4c3f 0%, #0d2e27 100%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(240, 204, 132, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  animation: panelIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.claim-head { flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.claim-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--gold);
+}
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex: 0 0 auto;
+  animation: actionPulse 1.5s ease-out infinite;
+}
+@keyframes actionPulse {
+  0% { box-shadow: 0 0 0 0 rgba(240, 204, 132, 0.65); }
+  70% { box-shadow: 0 0 0 9px rgba(240, 204, 132, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(240, 204, 132, 0); }
+}
+.claim-title { font-size: 16px; line-height: 1.4; color: var(--cream); font-weight: 600; }
+.claim-title b { color: var(--gold); }
+.claim-title .inline-tile { vertical-align: middle; margin: 0 1px; }
+.claim-note { font-size: 12.5px; color: #ffd596; font-weight: 650; line-height: 1.4; }
+
+.claim-buttons { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end; }
+
+.action-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  padding: 8px 14px 8px 8px;
+  min-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  font-family: inherit;
+  color: #fff;
+  text-align: left;
+  position: relative;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+.action-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.action-btn:active { transform: translateY(0); filter: brightness(0.98); }
+.action-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.act-zh {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: linear-gradient(155deg, #fffdf6, #ece1c9);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28), inset 0 1px 0 #fff;
+  font-family: var(--zh);
+  font-weight: 800;
+  font-size: 23px;
+  line-height: 1;
+}
+.act-copy { display: flex; flex-direction: column; gap: 2px; line-height: 1.1; min-width: 0; }
+.act-en { font-size: 16px; font-weight: 800; letter-spacing: 0.01em; white-space: nowrap; }
+.act-detail { font-size: 12px; font-weight: 650; opacity: 0.92; white-space: nowrap; }
+
+.action-win {
+  background: linear-gradient(160deg, #ffe9b5 0%, #e7b25c 55%, #c98e32 100%);
+  color: #261b09;
+  border-color: #fff2cf;
+  box-shadow: 0 0 0 2px rgba(255, 228, 168, 0.28), 0 8px 24px rgba(240, 204, 132, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  animation: winGlow 1.8s ease-in-out infinite;
+}
+.action-win .act-zh { color: #b9382f; }
+@keyframes winGlow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 228, 168, 0.22), 0 8px 22px rgba(240, 204, 132, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.75); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 228, 168, 0.42), 0 10px 30px rgba(240, 204, 132, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+}
+
+.action-pong { background: linear-gradient(160deg, #3ab78d 0%, #1f8a68 55%, #13654c 100%); }
+.action-pong .act-zh { color: #167a5b; }
+.action-kong { background: linear-gradient(160deg, #4f96dc 0%, #2d6dab 55%, #1d4e80 100%); }
+.action-kong .act-zh { color: #215f8c; }
+.action-chow { background: linear-gradient(160deg, #e59a52 0%, #c37230 55%, #954f1e 100%); }
+.action-chow .act-zh { color: #a85422; }
+
+.action-pass {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: none;
+  padding-right: 16px;
+}
+.action-pass .act-zh { background: rgba(255, 255, 255, 0.12); color: var(--muted); box-shadow: none; font-size: 20px; }
+.action-pass:hover { color: var(--cream); background: rgba(255, 255, 255, 0.12); }
+.action-pass .act-en { font-size: 15px; }
+
+.self-panel {
+  border-color: rgba(240, 204, 132, 0.48);
+  background:
+    radial-gradient(620px 180px at 0% 0%, rgba(240, 204, 132, 0.13), transparent 65%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(10, 32, 26, 0.88));
+}
+
+@media (max-width: 720px) {
+  .action-panel { padding: 11px 11px 12px; gap: 9px 10px; border-radius: 15px; }
+  .claim-head { flex-basis: 100%; }
+  .claim-title { font-size: 15px; }
+  .claim-buttons { flex-basis: 100%; width: 100%; justify-content: flex-start; gap: 7px; }
+  .action-btn { flex: 1 1 auto; min-height: 54px; padding: 7px 12px 7px 7px; gap: 8px; }
+  .action-win { flex: 1 1 100%; min-height: 60px; }
+  .action-pass { flex: 0 1 auto; }
+  .act-zh { width: 38px; height: 38px; font-size: 21px; }
+  .act-en { font-size: 15px; }
+  .act-detail { font-size: 11.5px; }
+}
+@media (max-width: 390px) {
+  .action-btn { padding: 7px 10px 7px 6px; gap: 7px; }
+  .act-zh { width: 36px; height: 36px; font-size: 20px; }
+  .act-en { font-size: 14.5px; }
+  .act-detail { font-size: 11px; }
+}
+
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ============================================================
+   Hong Kong Mahjong Dojo — rules & analysis core (pure JS)
+   136 tiles, no flowers. Tiles 0..33:
+   0-8 萬 (1-9) · 9-17 筒 (1-9) · 18-26 索 (1-9)
+   27-30 東南西北 · 31-33 中發白
+   ============================================================ */
+(function (root) {
+  'use strict';
+
+  const SUIT_ZH = ['萬', '筒', '索'];
+  const NUM_ZH = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const HONOR_ZH = ['東', '南', '西', '北', '中', '發', '白'];
+  const WINDS_ZH = ['東', '南', '西', '北'];
+  const HONOR_NAMES = ['East wind', 'South wind', 'West wind', 'North wind', 'Red dragon', 'Green dragon', 'White dragon'];
+  const TERMINALS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+  const MAX_FAN = 13;
+
+  function isHonor(t) { return t >= 27; }
+  function isWind(t) { return t >= 27 && t <= 30; }
+  function isDragon(t) { return t >= 31 && t <= 33; }
+  function isTerminal(t) { return t < 27 && (t % 9 === 0 || t % 9 === 8); }
+  function isSimple(t) { return t < 27 && t % 9 >= 1 && t % 9 <= 7; }
+  function suitOf(t) { return t < 27 ? Math.floor(t / 9) : -1; }
+  function rankOf(t) { return t < 27 ? (t % 9) + 1 : t - 26; }
+
+  function tileLabel(t) {
+    if (t < 27) return (t % 9 + 1) + SUIT_ZH[Math.floor(t / 9)];
+    return HONOR_ZH[t - 27];
+  }
+  function tileNameEn(t) {
+    if (t < 27) return (t % 9 + 1) + ' ' + ['Wan', 'Tong', 'Suo'][Math.floor(t / 9)];
+    return HONOR_NAMES[t - 27];
+  }
+  function tilesLabel(tiles) {
+    return tiles.map(tileLabel).join('、');
+  }
+  function sortTiles(tiles) { return tiles.slice().sort((a, b) => a - b); }
+  function countsFromTiles(tiles) {
+    const c = new Array(34).fill(0);
+    for (const t of tiles) c[t]++;
+    return c;
+  }
+  function tilesFromCounts(counts) {
+    const out = [];
+    for (let t = 0; t < 34; t++) for (let k = 0; k < counts[t]; k++) out.push(t);
+    return out;
+  }
+  function buildWall() {
+    const w = [];
+    for (let t = 0; t < 34; t++) for (let k = 0; k < 4; k++) w.push(t);
+    return w;
+  }
+  function shuffle(arr, rng) {
+    const a = arr.slice();
+    const r = rng || Math.random;
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  /* ---------------- Shanten (13-tile-equivalent hands) ---------------- */
+
+  const shantenCache = new Map();
+  const CACHE_LIMIT = 240000;
+
+  function stdShanten(counts, openMelds) {
+    const limit = 4 - openMelds;
+    if (limit < 0) return 8;
+    let best = 8;
+    const c = counts.slice();
+    function dfs(i, sets, partials, pair) {
+      while (i < 34 && c[i] === 0) i++;
+      if (i >= 34) {
+        // Only (4 - sets) partial groups can count toward the four meld slots.
+        const usedPartials = Math.min(partials, limit - sets);
+        const v = 8 - 2 * (openMelds + sets) - usedPartials - pair;
+        if (v < best) best = v;
+        return;
+      }
+      const canGroup = sets + partials < limit;
+      if (c[i] >= 3 && sets < limit) {
+        c[i] -= 3;
+        dfs(i, sets + 1, partials, pair);
+        c[i] += 3;
+      }
+      if (c[i] >= 2) {
+        if (!pair) {
+          c[i] -= 2;
+          dfs(i, sets, partials, 1);
+          c[i] += 2;
+        }
+        if (canGroup) {
+          c[i] -= 2;
+          dfs(i, sets, partials + 1, pair);
+          c[i] += 2;
+        }
+      }
+      if (i < 27) {
+        const pos = i % 9;
+        if (pos <= 6 && c[i + 1] > 0 && c[i + 2] > 0 && sets < limit) {
+          c[i]--; c[i + 1]--; c[i + 2]--;
+          dfs(i, sets + 1, partials, pair);
+          c[i]++; c[i + 1]++; c[i + 2]++;
+        }
+        if (canGroup) {
+          if (pos <= 7 && c[i + 1] > 0) {
+            c[i]--; c[i + 1]--;
+            dfs(i, sets, partials + 1, pair);
+            c[i]++; c[i + 1]++;
+          }
+          if (pos <= 6 && c[i + 2] > 0) {
+            c[i]--; c[i + 2]--;
+            dfs(i, sets, partials + 1, pair);
+            c[i]++; c[i + 2]++;
+          }
+        }
+      }
+      // leave one copy of tile i unused
+      c[i]--;
+      dfs(i, sets, partials, pair);
+      c[i]++;
+    }
+    dfs(0, 0, 0, 0);
+    return best;
+  }
+
+  function sevenPairsShanten(counts) {
+    let pairs = 0, kinds = 0;
+    for (let t = 0; t < 34; t++) {
+      const c = counts[t];
+      if (c > 0) kinds++;
+      if (c >= 2) pairs++;
+    }
+    return 6 - Math.min(pairs, 7) + Math.max(0, 7 - kinds);
+  }
+
+  function thirteenOrphansShanten(counts) {
+    let kinds = 0, pair = 0;
+    for (const t of TERMINALS) {
+      if (counts[t] > 0) kinds++;
+      if (counts[t] >= 2) pair = 1;
+    }
+    return 13 - kinds - pair;
+  }
+
+  function shantenCounts(counts, openMelds) {
+    openMelds = openMelds || 0;
+    const key = openMelds + ':' + counts.join('');
+    let v = shantenCache.get(key);
+    if (v !== undefined) return v;
+    v = stdShanten(counts, openMelds);
+    if (openMelds === 0) {
+      v = Math.min(v, sevenPairsShanten(counts), thirteenOrphansShanten(counts));
+    }
+    if (shantenCache.size > CACHE_LIMIT) shantenCache.clear();
+    shantenCache.set(key, v);
+    return v;
+  }
+
+  function shantenTiles(tiles, openMelds) {
+    return shantenCounts(countsFromTiles(tiles), openMelds || 0);
+  }
+
+  /* ---------------- Winning shape & decomposition ---------------- */
+
+  function decomposeCounts(counts, needSets) {
+    const results = [];
+    const c = counts.slice();
+    function rec(sets, pair) {
+      let i = 0;
+      while (i < 34 && c[i] === 0) i++;
+      if (sets.length === needSets) {
+        // all remaining tiles must be gone
+        let rest = 0;
+        for (let k = i; k < 34; k++) rest += c[k];
+        if (rest === 0) results.push({ pair, sets: sets.map(s => ({ type: s.type, tiles: s.tiles.slice(), concealed: true })) });
+        return;
+      }
+      if (i >= 34) return;
+      if (c[i] >= 3) {
+        c[i] -= 3;
+        sets.push({ type: 'pong', tiles: [i, i, i] });
+        rec(sets, pair);
+        sets.pop();
+        c[i] += 3;
+      }
+      if (i < 27 && i % 9 <= 6 && c[i + 1] > 0 && c[i + 2] > 0) {
+        c[i]--; c[i + 1]--; c[i + 2]--;
+        sets.push({ type: 'chow', tiles: [i, i + 1, i + 2] });
+        rec(sets, pair);
+        sets.pop();
+        c[i]++; c[i + 1]++; c[i + 2]++;
+      }
+    }
+    for (let p = 0; p < 34; p++) {
+      if (c[p] >= 2) {
+        c[p] -= 2;
+        rec([], p);
+        c[p] += 2;
+      }
+    }
+    return results;
+  }
+
+  function isSevenPairsCounts(counts) {
+    let pairs = 0, total = 0;
+    for (let t = 0; t < 34; t++) {
+      if (counts[t] === 2) pairs++;
+      else if (counts[t] !== 0) return false;
+      total += counts[t];
+    }
+    return total === 14 && pairs === 7;
+  }
+
+  function isThirteenOrphansCounts(counts) {
+    let total = 0, pair = 0;
+    for (let t = 0; t < 34; t++) {
+      if (!TERMINALS.includes(t)) {
+        if (counts[t] !== 0) return false;
+        continue;
+      }
+      if (counts[t] === 1) total += 1;
+      else if (counts[t] === 2) { total += 2; pair++; }
+      else return false;
+    }
+    return total === 14 && pair === 1;
+  }
+
+  function isWinningShapeCounts(counts, openMelds) {
+    openMelds = openMelds || 0;
+    const total = counts.reduce((a, b) => a + b, 0) + 3 * openMelds;
+    if (total !== 14) return false;
+    const needSets = 4 - openMelds;
+    if (needSets >= 0 && decomposeCounts(counts, needSets).length > 0) return true;
+    if (openMelds === 0) return isSevenPairsCounts(counts) || isThirteenOrphansCounts(counts);
+    return false;
+  }
+
+  function isWinningShape(tiles, openMelds) {
+    return isWinningShapeCounts(countsFromTiles(tiles), openMelds || 0);
+  }
+
+  function computeWaits(counts13, openMelds) {
+    openMelds = openMelds || 0;
+    const c = counts13.slice();
+    const waits = [];
+    for (let t = 0; t < 34; t++) {
+      if (c[t] >= 4) continue;
+      c[t]++;
+      if (isWinningShapeCounts(c, openMelds)) waits.push(t);
+      c[t]--;
+    }
+    return waits;
+  }
+
+  /* ---------------- Fan scoring ---------------- */
+
+  function addTag(tags, zh, name, fan, note) {
+    tags.push({ zh, name, fan, note: note || '' });
+  }
+
+  function evaluateStandard(sets, pairTile, ctx) {
+    const tags = [];
+    const allSets = sets;
+    const pungs = allSets.filter(s => s.type === 'pong' || s.type === 'kong');
+    const chows = allSets.filter(s => s.type === 'chow');
+    const kongs = allSets.filter(s => s.type === 'kong');
+    const allTiles = [];
+    for (const s of allSets) for (const t of s.tiles) allTiles.push(t);
+    allTiles.push(pairTile, pairTile);
+
+    const suits = new Set();
+    let hasHonor = false, hasTerminal = false, hasSimple = false;
+    for (const t of allTiles) {
+      if (isHonor(t)) hasHonor = true;
+      else {
+        suits.add(suitOf(t));
+        if (isTerminal(t)) hasTerminal = true; else hasSimple = true;
+      }
+    }
+    const suitCount = suits.size;
+    const fullFlush = suitCount === 1 && !hasHonor;
+    const halfFlush = suitCount === 1 && hasHonor;
+    const allHonors = suitCount === 0;
+    const allTerminals = !hasHonor && !hasSimple && hasTerminal;
+    const allChows = chows.length === 4 && !isHonor(pairTile);
+    const allPungs = pungs.length === 4;
+    const allSimple = !hasHonor && !hasTerminal;
+    const oneVoided = suitCount === 2;
+
+    const dragonPungs = pungs.filter(s => isDragon(s.tiles[0]));
+    const windPungs = pungs.filter(s => isWind(s.tiles[0]));
+    const bigThreeDragons = dragonPungs.length === 3;
+    const littleThreeDragons = dragonPungs.length === 2 && isDragon(pairTile);
+    const bigFourWinds = windPungs.length === 4;
+    const littleFourWinds = windPungs.length === 3 && isWind(pairTile) && !windPungs.some(s => s.tiles[0] === pairTile);
+
+    // Limit-class patterns first
+    if (bigFourWinds) addTag(tags, '大四喜', 'Big Four Winds', 13, 'Pungs of all four winds');
+    else if (littleFourWinds) addTag(tags, '小四喜', 'Little Four Winds', 6, 'Three wind pungs + pair of the fourth wind');
+
+    if (bigThreeDragons) addTag(tags, '大三元', 'Big Three Dragons', 8, 'Pungs of all three dragons');
+    else if (littleThreeDragons) addTag(tags, '小三元', 'Little Three Dragons', 5, 'Two dragon pungs + pair of the third dragon');
+
+    if (allHonors) addTag(tags, '字一色', 'All Honors', 10, 'Only winds and dragons');
+    else if (allTerminals) addTag(tags, '清幺九', 'All Terminals', 10, 'Only 1s and 9s');
+    else if (fullFlush) addTag(tags, '清一色', 'Full Flush', 7, 'One suit, no honors');
+    else if (halfFlush) addTag(tags, '混一色', 'Half Flush', 3, 'One suit plus honors');
+
+    if (!allHonors) {
+      if (oneVoided) addTag(tags, '缺一門', 'One Voided Suit', 1, 'Tiles from only two of the three suits');
+      if (allSimple) addTag(tags, '斷幺', 'All Simples', 1, 'No terminals, no honors');
+      if (allPungs) addTag(tags, '對對胡', 'All Pungs', 3, 'Four pungs or kongs');
+      else if (allChows) addTag(tags, '平和', 'All Chows', 1, 'Four chows + non-honor pair');
+    }
+
+    // Chows
+    if (chows.length > 0) {
+      const chowMap = new Map(); // suit -> start counts
+      for (const s of chows) {
+        const suit = suitOf(s.tiles[0]);
+        const start = s.tiles[0] % 9;
+        if (!chowMap.has(suit)) chowMap.set(suit, new Map());
+        const m = chowMap.get(suit);
+        m.set(start, (m.get(start) || 0) + 1);
+      }
+      const pureStraightSuits = new Set();
+      for (const [suit, m] of chowMap) {
+        if (m.get(0) > 0 && m.get(3) > 0 && m.get(6) > 0) {
+          pureStraightSuits.add(suit);
+          addTag(tags, '清龍', 'Pure Straight', 6, '123 + 456 + 789 in one suit');
+          break;
+        }
+      }
+      for (const [suit, m] of chowMap) {
+        for (const [start, n] of m) {
+          if (n >= 3) addTag(tags, '一色三同順', 'Pure Triple Chow', 2, 'Three identical chows in one suit');
+          else if (n === 2) addTag(tags, '一般高', 'Pure Double Chow', 1, 'Two identical chows in one suit');
+        }
+        if (!pureStraightSuits.has(suit)) {
+          for (let s = 0; s <= 3; s++) {
+            if (m.get(s) > 0 && m.get(s + 3) > 0) addTag(tags, '連六', 'Short Straight', 1, 'Two chows making six consecutive numbers');
+          }
+          if (m.get(0) > 0 && m.get(6) > 0) addTag(tags, '老少副', 'Two Terminal Chows', 1, '123 + 789 in one suit');
+        }
+      }
+      // mixed chows by start
+      for (let start = 0; start <= 6; start++) {
+        const present = [];
+        for (let suit = 0; suit < 3; suit++) {
+          const m = chowMap.get(suit);
+          if (m && m.get(start) > 0) present.push(suit);
+        }
+        if (present.length === 3) addTag(tags, '三色同順', 'Mixed Triple Chow', 2, 'Same chow in all three suits');
+        else if (present.length === 2) addTag(tags, '喜相逢', 'Mixed Double Chow', 1, 'Same chow in two suits');
+      }
+    }
+
+    // Pungs
+    if (!bigThreeDragons && !littleThreeDragons) {
+      for (const s of dragonPungs) addTag(tags, '三元牌', 'Dragon Pung', 1, tileLabel(s.tiles[0]) + ' pung');
+    }
+    if (!bigFourWinds && !littleFourWinds) {
+      for (const s of windPungs) {
+        const w = s.tiles[0] - 27;
+        if (w === ctx.seatWind) addTag(tags, '門風牌', 'Seat Wind Pung', 1, WINDS_ZH[w] + ' is your seat wind');
+        if (w === ctx.roundWind) addTag(tags, '圈風牌', 'Round Wind Pung', 1, WINDS_ZH[w] + ' is the round wind');
+      }
+    }
+    for (const s of pungs) {
+      const t = s.tiles[0];
+      if (isTerminal(t)) addTag(tags, '幺九刻', 'Terminal Pung', 1, tileLabel(t) + ' pung');
+    }
+    const concealedPungs = allSets.filter(s => {
+      if (s.type === 'chow' || s.concealed !== true) return false;
+      // A pung completed by a winning discard is not concealed for this pattern.
+      if (!ctx.selfDraw && ctx.ronTile !== undefined && s.tiles[0] === ctx.ronTile) return false;
+      return true;
+    });
+    if (concealedPungs.length >= 3) addTag(tags, '三暗刻', 'Three Concealed Pungs', 3, 'Three pungs/kongs completed without claiming');
+
+    // Situational
+    if (ctx.concealedHand) addTag(tags, '門前清', 'Concealed Hand', 1, 'No exposed melds (concealed kongs are fine)');
+    if (ctx.selfDraw) addTag(tags, '自摸', 'Self-draw', 1, 'Won on your own draw');
+    if (ctx.replacementWin) addTag(tags, '槓上開花', 'Kong Replacement Win', 1, 'Won on the replacement tile after a kong');
+    if (ctx.lastTileDraw) addTag(tags, '海底撈月', 'Last Tile Draw', 1, 'Won on the very last tile of the wall');
+    if (ctx.lastTileDiscard) addTag(tags, '河底撈魚', 'Last Tile Discard', 1, 'Won on the discard after the last tile was drawn');
+    if (ctx.robbingKong) addTag(tags, '搶槓', 'Robbing the Kong', 1, 'Won on a tile added to an opponent’s pung');
+    return tags;
+  }
+
+  function evaluateSevenPairs(counts, ctx) {
+    const tags = [];
+    const allTiles = [];
+    for (let t = 0; t < 34; t++) if (counts[t] === 2) allTiles.push(t, t);
+    const suits = new Set();
+    let hasHonor = false, hasTerminal = false, hasSimple = false;
+    for (const t of allTiles) {
+      if (isHonor(t)) hasHonor = true;
+      else {
+        suits.add(suitOf(t));
+        if (isTerminal(t)) hasTerminal = true; else hasSimple = true;
+      }
+    }
+    const suitCount = suits.size;
+    const fullFlush = suitCount === 1 && !hasHonor;
+    const halfFlush = suitCount === 1 && hasHonor;
+    const allHonors = suitCount === 0;
+    const allSimple = !hasHonor && !hasTerminal;
+
+    addTag(tags, '七對', 'Seven Pairs', 4, 'Seven distinct pairs');
+    if (allHonors) addTag(tags, '字一色', 'All Honors', 10, 'Only winds and dragons');
+    else if (fullFlush) addTag(tags, '清一色', 'Full Flush', 7, 'One suit, no honors');
+    else if (halfFlush) addTag(tags, '混一色', 'Half Flush', 3, 'One suit plus honors');
+    if (!allHonors && suitCount === 2) addTag(tags, '缺一門', 'One Voided Suit', 1, 'Tiles from only two of the three suits');
+    if (allSimple) addTag(tags, '斷幺', 'All Simples', 1, 'No terminals, no honors');
+    addTag(tags, '門前清', 'Concealed Hand', 1, 'Seven pairs is always concealed');
+    if (ctx.selfDraw) addTag(tags, '自摸', 'Self-draw', 1, 'Won on your own draw');
+    if (ctx.replacementWin) addTag(tags, '槓上開花', 'Kong Replacement Win', 1, 'Won on the replacement tile after a kong');
+    if (ctx.lastTileDraw) addTag(tags, '海底撈月', 'Last Tile Draw', 1, 'Won on the very last tile of the wall');
+    if (ctx.lastTileDiscard) addTag(tags, '河底撈魚', 'Last Tile Discard', 1, 'Won on the discard after the last tile was drawn');
+    if (ctx.robbingKong) addTag(tags, '搶槓', 'Robbing the Kong', 1, 'Won on a tile added to an opponent’s pung');
+    return tags;
+  }
+
+  function normalizeCtx(ctx) {
+    ctx = ctx || {};
+    return {
+      selfDraw: !!ctx.selfDraw,
+      seatWind: ctx.seatWind === undefined ? 0 : ctx.seatWind,
+      roundWind: ctx.roundWind === undefined ? 0 : ctx.roundWind,
+      minFan: ctx.minFan === undefined ? 3 : ctx.minFan,
+      replacementWin: !!ctx.replacementWin,
+      lastTileDraw: !!ctx.lastTileDraw,
+      lastTileDiscard: !!ctx.lastTileDiscard,
+      robbingKong: !!ctx.robbingKong,
+      ronTile: ctx.ronTile === undefined ? undefined : ctx.ronTile
+    };
+  }
+
+  function scoreWin(tiles, melds, ctx) {
+    melds = melds || [];
+    ctx = normalizeCtx(ctx);
+    const counts = countsFromTiles(tiles);
+    const structural = tiles.length + 3 * melds.length;
+    if (structural !== 14) return { shape: false };
+
+    const exposed = melds.map(m => ({
+      type: m.type, tiles: m.tiles.slice(), concealed: !!m.concealed
+    }));
+    const concealedHand = exposed.every(m => m.concealed === true);
+
+    let best = null;
+    function consider(tags, label) {
+      let total = tags.reduce((a, b) => a + b.fan, 0);
+      const rawTotal = total;
+      let capped = false;
+      if (total > MAX_FAN) { total = MAX_FAN; capped = true; }
+      const candidate = { tags, total, rawTotal, capped, label };
+      if (!best || candidate.total > best.total) best = candidate;
+    }
+
+    // Thirteen orphans (closed only)
+    if (melds.length === 0 && isThirteenOrphansCounts(counts)) {
+      consider([{ zh: '十三么', name: 'Thirteen Orphans', fan: 13, note: 'One of each terminal and honor, plus a pair' }], 'thirteenOrphans');
+    }
+    // Seven pairs (closed only)
+    if (melds.length === 0 && isSevenPairsCounts(counts)) {
+      const baseCtx = Object.assign({}, ctx, { concealedHand: true });
+      consider(evaluateSevenPairs(counts, baseCtx), 'sevenPairs');
+    }
+    // Standard hands
+    const needSets = 4 - melds.length;
+    if (needSets >= 0) {
+      const decomps = decomposeCounts(counts, needSets);
+      for (const d of decomps) {
+        const allSets = d.sets.concat(exposed);
+        const tags = evaluateStandard(allSets, d.pair, Object.assign({}, ctx, { concealedHand }));
+        consider(tags, 'standard');
+      }
+    }
+
+    if (!best) return { shape: false };
+    best.shape = true;
+    best.qualifies = best.total >= ctx.minFan;
+    best.minFan = ctx.minFan;
+    return best;
+  }
+
+  /* ---------------- Hand analysis ---------------- */
+
+  function visibleAdd(visible, t, n) {
+    const v = visible ? visible.slice() : new Array(34).fill(0);
+    v[t] += (n === undefined ? 1 : n);
+    return v;
+  }
+
+  function ukeireForCounts(counts13, openMelds, visible) {
+    const base = shantenCounts(counts13, openMelds);
+    const improve = [];
+    let total = 0;
+    const c = counts13.slice();
+    for (let t = 0; t < 34; t++) {
+      const rem = 4 - c[t] - ((visible && visible[t]) || 0);
+      if (rem <= 0) continue;
+      c[t]++;
+      const s2 = shantenCounts(c, openMelds);
+      c[t]--;
+      if (s2 < base) {
+        improve.push(t);
+        total += rem;
+      }
+    }
+    return { improve, count: total };
+  }
+
+  // Analyze a 14-structural-tile hand: for each distinct discard, shanten + ukeire.
+  function analyzeDiscards(hand, openMelds, visible, opts) {
+    openMelds = openMelds || 0;
+    opts = opts || {};
+    const needUkeire = opts.ukeire !== false;
+    const counts = countsFromTiles(hand);
+    const seen = new Set();
+    const rows = [];
+    for (const tile of hand) {
+      if (seen.has(tile)) continue;
+      seen.add(tile);
+      const c13 = counts.slice();
+      c13[tile]--;
+      const sh = shantenCounts(c13, openMelds);
+      let uk = null;
+      if (needUkeire) {
+        const vis = visibleAdd(visible, tile, 1); // the discarded tile becomes visible
+        uk = ukeireForCounts(c13, openMelds, vis);
+      }
+      rows.push({
+        tile, shanten: sh,
+        ukeire: uk ? uk.count : 0,
+        improve: uk ? uk.improve : [],
+        counts13: c13
+      });
+    }
+    rows.sort((a, b) => a.shanten - b.shanten || b.ukeire - a.ukeire || a.tile - b.tile);
+    return rows;
+  }
+
+  // Analyze a 13-structural-tile hand (no discard needed).
+  function analyze13(hand, openMelds, visible) {
+    openMelds = openMelds || 0;
+    const counts = countsFromTiles(hand);
+    const sh = shantenCounts(counts, openMelds);
+    const uk = ukeireForCounts(counts, openMelds, visible || new Array(34).fill(0));
+    return { shanten: sh, ukeire: uk.count, improve: uk.improve, counts };
+  }
+
+  // Choose a discard for an AI hand (14 structural tiles). Not winning checked here.
+  function chooseAIDiscard(hand, openMelds, visible, rng) {
+    const sh = analyzeDiscards(hand, openMelds, visible, { ukeire: false });
+    const bestSh = sh[0].shanten;
+    const top = sh.filter(r => r.shanten === bestSh);
+    for (const r of top) {
+      const uk = ukeireForCounts(r.counts13, openMelds || 0, visibleAdd(visible, r.tile, 1));
+      r.ukeire = uk.count;
+      r.improve = uk.improve;
+    }
+    top.sort((a, b) => b.ukeire - a.ukeire);
+    const bestUk = top[0].ukeire;
+    // Mostly pick the true best; sometimes a near-equal option for variety.
+    const r = rng || Math.random;
+    const near = top.filter(x => x.ukeire >= bestUk - 1);
+    if (near.length > 1 && r() < 0.3) return near[Math.floor(r() * near.length)].tile;
+    return top[0].tile;
+  }
+
+  /* ---------------- Drill generators ---------------- */
+
+  function randomCompleteCounts(rng) {
+    rng = rng || Math.random;
+    for (let tries = 0; tries < 120; tries++) {
+      const counts = new Array(34).fill(0);
+      let ok = true;
+      const add = t => { if (++counts[t] > 4) ok = false; };
+      for (let m = 0; m < 4; m++) {
+        if (rng() < 0.52) {
+          const suit = Math.floor(rng() * 3), start = Math.floor(rng() * 7);
+          add(suit * 9 + start); add(suit * 9 + start + 1); add(suit * 9 + start + 2);
+        } else {
+          const t = Math.floor(rng() * 34);
+          add(t); add(t); add(t);
+        }
+      }
+      const pair = Math.floor(rng() * 34);
+      add(pair); add(pair);
+      if (!ok) continue;
+      const tiles = tilesFromCounts(counts);
+      if (tiles.length === 14 && isWinningShapeCounts(counts, 0)) return counts;
+    }
+    return null;
+  }
+
+  function randomTileFromCounts(counts, rng) {
+    rng = rng || Math.random;
+    const pool = [];
+    for (let t = 0; t < 34; t++) if (counts[t] < 4) pool.push(t);
+    return pool[Math.floor(rng() * pool.length)];
+  }
+
+  function removeRandomTiles(counts, n, rng) {
+    rng = rng || Math.random;
+    const c = counts.slice();
+    const removed = [];
+    for (let k = 0; k < n; k++) {
+      const pool = [];
+      for (let t = 0; t < 34; t++) for (let j = 0; j < c[t]; j++) pool.push(t);
+      const t = pool[Math.floor(rng() * pool.length)];
+      c[t]--;
+      removed.push(t);
+    }
+    return { counts: c, removed };
+  }
+
+  function generateDiscardDrill(rng) {
+    rng = rng || Math.random;
+    let best = null;
+    const attempts = 60;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const complete = randomCompleteCounts(rng);
+      if (!complete) continue;
+      const removeN = rng() < 0.22 ? 2 : 1;
+      const cut = removeRandomTiles(complete, removeN, rng);
+      const counts = cut.counts;
+      const added = [];
+      for (let k = 0; k < removeN; k++) {
+        const t = randomTileFromCounts(counts, rng);
+        counts[t]++;
+        added.push(t);
+      }
+      const hand = tilesFromCounts(counts);
+      if (hand.length !== 14 || isWinningShapeCounts(counts, 0)) continue;
+      const rows = analyzeDiscards(hand, 0, new Array(34).fill(0), { ukeire: true });
+      const minSh = rows[0].shanten;
+      if (minSh < 0 || minSh > 2) continue;
+      const bestSh = rows.filter(r => r.shanten === minSh);
+      // A real decision needs at least two discards that keep the same shanten.
+      if (bestSh.length < 2) continue;
+      const bestUk = Math.max.apply(null, bestSh.map(r => r.ukeire));
+      const optimal = bestSh.filter(r => r.ukeire === bestUk);
+      const second = bestSh.find(r => r.ukeire < bestUk);
+      const gap = second ? bestUk - second.ukeire : bestUk;
+      const drawnTile = added[added.length - 1];
+      const drawnIsOptimal = optimal.some(r => r.tile === drawnTile);
+      let interest = 0;
+      if (minSh === 0) interest += 3;
+      if (!drawnIsOptimal) interest += 3; // the best discard is not simply the tile you just drew
+      if (optimal.length > 1) interest += 1;
+      if (gap >= 2) interest += 2; else if (gap === 1) interest += 1;
+      if (new Set(hand).size >= 9) interest += 1;
+      const candidate = { hand: sortTiles(hand), drawnTile, rows, minSh, optimal, bestUk, gap, interest };
+      if (!best || interest > best.interest) best = candidate;
+      if (interest >= 8) break;
+    }
+    if (best) return best;
+    // Extremely unlikely fallback: a fixed, solver-checked hand.
+    const fallback = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 22, 23, 26, 23].map(t => t);
+    const hand = fallback.slice(0, 14);
+    const rows = analyzeDiscards(hand, 0, new Array(34).fill(0), { ukeire: true });
+    const minSh = rows[0].shanten;
+    const bestSh = rows.filter(r => r.shanten === minSh);
+    const bestUk = Math.max.apply(null, bestSh.map(r => r.ukeire));
+    return { hand: sortTiles(hand), drawnTile: hand[hand.length - 1], rows, minSh, optimal: bestSh.filter(r => r.ukeire === bestUk), bestUk, gap: 0, interest: 0 };
+  }
+
+  function generateWaitQuiz(rng) {
+    rng = rng || Math.random;
+    let best = null;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const complete = randomCompleteCounts(rng);
+      if (!complete) continue;
+      const cut = removeRandomTiles(complete, 1, rng);
+      const counts = cut.counts;
+      const hand = tilesFromCounts(counts);
+      if (hand.length !== 13) continue;
+      const waits = computeWaits(counts, 0);
+      if (waits.length < 1 || waits.length > 4) continue;
+      if (new Set(hand).size < 8) continue;
+      const score = (waits.length >= 2 && waits.length <= 3 ? 3 : 1) + (waits.length === 3 ? 1 : 0);
+      const candidate = { hand: sortTiles(hand), waits, score };
+      if (!best || score > best.score) best = candidate;
+      if (score >= 4) break;
+    }
+    if (!best) {
+      // Fallback: fixed tenpai hand.
+      const hand = [1, 2, 3, 10, 11, 12, 19, 20, 21, 4, 5, 6, 13].map(t => t);
+      const counts = countsFromTiles(hand);
+      best = { hand: sortTiles(hand), waits: computeWaits(counts, 0), score: 0 };
+    }
+    const waits = best.waits;
+    const waitSet = new Set(waits);
+    const pool = [];
+    for (const w of waits) {
+      if (w < 27) {
+        const suit = Math.floor(w / 9), pos = w % 9;
+        for (const d of [-3, -2, -1, 1, 2, 3]) {
+          const p = pos + d;
+          if (p >= 0 && p <= 8) {
+            const t = suit * 9 + p;
+            if (!waitSet.has(t)) pool.push(t);
+          }
+        }
+      }
+    }
+    for (let t = 0; t < 34; t++) if (!waitSet.has(t)) pool.push(t);
+    const uniqPool = Array.from(new Set(pool));
+    const options = [{ tiles: waits.slice(), correct: true }];
+    const optionKeys = new Set([waits.join(',')]);
+    let guard = 0;
+    while (options.length < 4 && guard++ < 300) {
+      // Keep the same number of tiles in every option so the length gives nothing away.
+      const cand = waits.slice();
+      const idx = Math.floor(rng() * cand.length);
+      const others = uniqPool.filter(t => !cand.includes(t));
+      if (!others.length) continue;
+      cand[idx] = others[Math.floor(rng() * others.length)];
+      const sorted = sortTiles(cand);
+      const key = sorted.join(',');
+      if (optionKeys.has(key)) continue;
+      optionKeys.add(key);
+      options.push({ tiles: sorted, correct: false });
+    }
+    const shuffled = shuffle(options, rng);
+    return { hand: best.hand, waits, options: shuffled, remaining: waits.reduce((a, t) => a + 4 - countsFromTiles(best.hand)[t], 0) };
+  }
+
+  /* ---------------- Table scoring helpers ---------------- */
+
+  function tabulateTiles(c) {
+    return Array.from(c);
+  }
+
+  const api = {
+    MAX_FAN, SUIT_ZH, NUM_ZH, HONOR_ZH, WINDS_ZH, TERMINALS,
+    isHonor, isWind, isDragon, isTerminal, isSimple, suitOf, rankOf,
+    tileLabel, tileNameEn, tilesLabel, sortTiles, countsFromTiles, tilesFromCounts,
+    buildWall, shuffle,
+    shantenCounts, shantenTiles, stdShanten, sevenPairsShanten, thirteenOrphansShanten,
+    decomposeCounts, isSevenPairsCounts, isThirteenOrphansCounts, isWinningShapeCounts, isWinningShape,
+    computeWaits, scoreWin, ukeireForCounts, analyzeDiscards, analyze13, chooseAIDiscard,
+    visibleAdd, tabulateTiles, randomCompleteCounts, generateDiscardDrill, generateWaitQuiz
+  };
+
+  root.MJ = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const MJ = window.MJ;
+  const root = document.getElementById('app');
+  const hasPi = (typeof pi !== 'undefined' && pi && pi.state);
+  const STAT_KEYS = ['handsPlayed', 'handsWon', 'selfDraws', 'bestFan', 'drillTotal', 'drillBest', 'quizTotal', 'quizCorrect'];
+  const LS_KEY = 'mahjong-dojo-v1';
+  let localState = {};
+  // Standalone hosting fallback: keep stats and settings in the browser when Pi's state bridge is absent.
+  const hasLocal = !hasPi && (function () {
+    try {
+      const k = '__mj_storage_test__';
+      localStorage.setItem(k, '1');
+      localStorage.removeItem(k);
+      return true;
+    } catch (e) { return false; }
+  })();
+  if (hasLocal) {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === 'object') localState = parsed;
+    } catch (e) { localState = {}; }
+  }
+  function saveLocal(patch) {
+    localState = Object.assign({}, localState, patch);
+    try { localStorage.setItem(LS_KEY, JSON.stringify(localState)); } catch (e) { /* private mode or blocked storage */ }
+  }
+
+  const S = {
+    mode: 'play',
+    drillMode: 'discard',
+    coach: true,
+    minFanOn: true,
+    showSettings: false,
+    stats: { handsPlayed: 0, handsWon: 0, selfDraws: 0, bestFan: 0, drillTotal: 0, drillBest: 0, quizTotal: 0, quizCorrect: 0 }
+  };
+
+  let G = null;
+  let gameSeq = 0;
+  let lastHTML = '';
+
+  const D = {
+    discard: { current: null, next: null, answered: false, picked: null, pickedIdx: null, generating: false, preloading: false },
+    quiz: { current: null, next: null, answered: false, pickedIdx: null, generating: false, preloading: false }
+  };
+
+  const ICON = {
+    sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.36a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.54h.09A1.7 1.7 0 0 0 10.12 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.46 9v.09A1.7 1.7 0 0 0 21 10.12H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.88z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>',
+    trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>'
+  };
+
+  /* ============================================================
+     Small utilities
+     ============================================================ */
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function num(v) { return (typeof v === 'number' && isFinite(v)) ? v : 0; }
+  function currentMinFan() { return S.minFanOn ? 3 : 1; }
+  function pct(a, b) { return b > 0 ? Math.round(a / b * 100) : null; }
+  function later(fn, ms, gen) {
+    const g = gen === undefined ? (G && G.gen) : gen;
+    const speed = (typeof window.__dojoSpeed === 'number' && window.__dojoSpeed > 0) ? window.__dojoSpeed : 1;
+    setTimeout(() => { if (G && G.gen === g) fn(); }, Math.max(0, ms * speed));
+  }
+  function windName(seat) { return ['East', 'South', 'West', 'North'][seat]; }
+  function suitClass(t) {
+    if (t < 27) return ['s-wan', 's-tong', 's-suo'][Math.floor(t / 9)];
+    if (t === 31) return 'd-red';
+    if (t === 32) return 'd-green';
+    if (t === 33) return 'd-white';
+    return 'honor';
+  }
+  function shPhrase(row) {
+    const n = row && row.shanten !== undefined ? row.shanten : row;
+    if (n === -1) return 'a winning hand';
+    if (n === 0) return 'tenpai';
+    return n + '-shanten';
+  }
+  function shShort(n) {
+    if (n < 0) return 'win';
+    if (n === 0) return 'tenpai';
+    return n + '-shanten';
+  }
+
+  /* ============================================================
+     Tile & small render helpers
+     ============================================================ */
+
+  /* Traditional tile faces: characters, dotted circles (筒), bamboo sticks (索),
+     a sparrow for 1 bamboo, and the framed white dragon. Drawn as scalable SVG. */
+  const C_BLUE = '#215f8c';
+  const C_GREEN = '#1f7c58';
+  const C_RED = '#b9382f';
+  const C_IVORY = '#fbf5e6';
+  const C_GOLD = '#d4a74e';
+  const BAMBOO = {
+    g: { main: '#1f7c58', dark: '#15523b' },
+    b: { main: '#215f8c', dark: '#163f5e' },
+    r: { main: '#b9382f', dark: '#7f241e' }
+  };
+
+  function svgTile(inner, cls) {
+    return '<svg class="tile-art' + (cls ? ' ' + cls : '') + '" viewBox="0 0 60 82" aria-hidden="true" focusable="false">' + inner + '</svg>';
+  }
+
+  function pipDot(x, y, r, outer, inner) {
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + outer + '"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="' + (r * 0.6).toFixed(2) + '" fill="' + C_IVORY + '"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="' + (r * 0.28).toFixed(2) + '" fill="' + inner + '"/>';
+  }
+
+  function dotsArt(n) {
+    if (n === 1) {
+      return '<circle cx="30" cy="41" r="18" fill="' + C_IVORY + '" stroke="' + C_BLUE + '" stroke-width="3.2"/>' +
+        '<circle cx="30" cy="41" r="13" fill="none" stroke="' + C_GREEN + '" stroke-width="2.4"/>' +
+        '<circle cx="30" cy="41" r="8.2" fill="' + C_RED + '"/>' +
+        '<circle cx="30" cy="41" r="3.8" fill="none" stroke="' + C_IVORY + '" stroke-width="1.5" opacity="0.9"/>' +
+        '<circle cx="30" cy="41" r="1.7" fill="' + C_IVORY + '"/>';
+    }
+    const layouts = {
+      2: [[30, 24, 7.6, C_GREEN, C_BLUE], [30, 58, 7.6, C_GREEN, C_BLUE]],
+      3: [[16, 21, 6.6, C_BLUE, C_RED], [30, 41, 6.6, C_GREEN, C_BLUE], [44, 61, 6.6, C_RED, C_BLUE]],
+      4: [[19, 24, 6.8, C_BLUE, C_RED], [41, 24, 6.8, C_GREEN, C_BLUE], [19, 58, 6.8, C_GREEN, C_BLUE], [41, 58, 6.8, C_BLUE, C_RED]],
+      5: [[17, 21, 6.2, C_GREEN, C_BLUE], [43, 21, 6.2, C_BLUE, C_RED], [30, 41, 6.2, C_RED, C_BLUE], [17, 61, 6.2, C_BLUE, C_RED], [43, 61, 6.2, C_GREEN, C_BLUE]],
+      6: [[19, 19, 6.0, C_GREEN, C_BLUE], [41, 19, 6.0, C_GREEN, C_BLUE], [19, 41, 6.0, C_BLUE, C_RED], [41, 41, 6.0, C_BLUE, C_RED], [19, 63, 6.0, C_RED, C_BLUE], [41, 63, 6.0, C_RED, C_BLUE]],
+      7: [[14, 15, 5.2, C_BLUE, C_RED], [30, 24, 5.2, C_GREEN, C_BLUE], [46, 33, 5.2, C_RED, C_BLUE], [17, 50, 5.2, C_GREEN, C_BLUE], [43, 50, 5.2, C_BLUE, C_RED], [17, 67, 5.2, C_BLUE, C_RED], [43, 67, 5.2, C_GREEN, C_BLUE]],
+      8: [[19, 14, 5.5, C_GREEN, C_BLUE], [41, 14, 5.5, C_GREEN, C_BLUE], [19, 32, 5.5, C_GREEN, C_BLUE], [41, 32, 5.5, C_GREEN, C_BLUE], [19, 50, 5.5, C_BLUE, C_RED], [41, 50, 5.5, C_BLUE, C_RED], [19, 68, 5.5, C_BLUE, C_RED], [41, 68, 5.5, C_BLUE, C_RED]],
+      9: [[14, 17, 5.6, C_GREEN, C_BLUE], [30, 17, 5.6, C_GREEN, C_BLUE], [46, 17, 5.6, C_GREEN, C_BLUE], [14, 41, 5.6, C_BLUE, C_RED], [30, 41, 5.6, C_BLUE, C_RED], [46, 41, 5.6, C_BLUE, C_RED], [14, 65, 5.6, C_RED, C_BLUE], [30, 65, 5.6, C_RED, C_BLUE], [46, 65, 5.6, C_RED, C_BLUE]]
+    };
+    let s = '';
+    for (const p of (layouts[n] || [])) s += pipDot(p[0], p[1], p[2], p[3], p[4]);
+    return s;
+  }
+
+  function bambooStick(x, y, h, key) {
+    const p = BAMBOO[key] || BAMBOO.g;
+    const half = h / 2;
+    return '<g transform="translate(' + x + ' ' + y + ')">' +
+      '<rect x="-2.5" y="' + (-half) + '" width="5" height="' + h + '" rx="2.4" fill="' + p.main + '"/>' +
+      '<rect x="-2.5" y="' + (-half) + '" width="5" height="3" rx="1.4" fill="' + p.dark + '"/>' +
+      '<rect x="-2.5" y="' + (half - 3) + '" width="5" height="3" rx="1.4" fill="' + p.dark + '"/>' +
+      '<rect x="-1.15" y="' + (-half + 3) + '" width="1.25" height="' + (h - 6) + '" rx="0.6" fill="#ffffff" opacity="0.25"/>' +
+      '<path d="M-3 ' + (-half / 3).toFixed(2) + ' H3 M-3 ' + (half / 3).toFixed(2) + ' H3" stroke="' + C_IVORY + '" stroke-width="1" opacity="0.85"/>' +
+    '</g>';
+  }
+
+  function birdArt() {
+    return '<g transform="translate(28.5 43)">' +
+      '<path d="M-8 8 C-19 16, -23 26, -19 34 C-11 29, -6 22, -1 13 Z" fill="' + C_GREEN + '"/>' +
+      '<path d="M-2 11 C-9 22, -10 31, -5 36 C0 28, 4 20, 7 12 Z" fill="' + C_RED + '"/>' +
+      '<ellipse cx="0" cy="2" rx="14.5" ry="17.5" fill="' + C_GREEN + '" transform="rotate(-12)"/>' +
+      '<ellipse cx="5" cy="8" rx="8.5" ry="10.5" fill="#f5ecd7" transform="rotate(-8 5 8)"/>' +
+      '<path d="M-11 -3 C-5 -12, 7 -9, 11 2 C4 10, -6 9, -11 -3 Z" fill="' + C_BLUE + '"/>' +
+      '<path d="M-4 0 C1 -4, 6 -2, 8 3" fill="none" stroke="#f5ecd7" stroke-width="1.2" opacity="0.65" stroke-linecap="round"/>' +
+      '<circle cx="9" cy="-16" r="8.6" fill="' + C_RED + '"/>' +
+      '<path d="M16 -17 L26 -13 L16 -9 Z" fill="' + C_GOLD + '"/>' +
+      '<path d="M16 -13 L24 -13" stroke="#a67a2c" stroke-width="1" opacity="0.7"/>' +
+      '<circle cx="11" cy="-18" r="2.4" fill="' + C_IVORY + '"/><circle cx="11.8" cy="-18" r="1.1" fill="#14231d"/>' +
+      '<path d="M5 -24 C3 -31, 7 -34, 9 -27 C10 -33, 15 -33, 13 -25" fill="none" stroke="' + C_RED + '" stroke-width="2.1" stroke-linecap="round"/>' +
+      '<path d="M-3 19 L-3 27 M-3 27 L-8 30 M-3 27 L1 30 M3 19 L5 26 M5 26 L1 29 M5 26 L10 28" stroke="' + C_GOLD + '" stroke-width="1.8" stroke-linecap="round" fill="none"/>' +
+    '</g>';
+  }
+
+  function bambooArt(n) {
+    if (n === 1) return birdArt();
+    if (n === 2) return bambooStick(30, 25, 27, 'g') + bambooStick(30, 58, 27, 'g');
+    if (n === 3) return bambooStick(30, 20, 24, 'g') + bambooStick(19, 57, 26, 'g') + bambooStick(41, 57, 26, 'g');
+    if (n === 4) return bambooStick(19, 24, 25, 'g') + bambooStick(41, 24, 25, 'g') + bambooStick(19, 58, 25, 'b') + bambooStick(41, 58, 25, 'b');
+    if (n === 5) return bambooStick(17, 21, 22, 'g') + bambooStick(43, 21, 22, 'g') + bambooStick(30, 41, 27, 'r') + bambooStick(17, 61, 22, 'g') + bambooStick(43, 61, 22, 'g');
+    if (n === 6) return bambooStick(15, 23, 26, 'g') + bambooStick(30, 23, 26, 'g') + bambooStick(45, 23, 26, 'g') + bambooStick(15, 59, 26, 'b') + bambooStick(30, 59, 26, 'b') + bambooStick(45, 59, 26, 'b');
+    if (n === 7) return bambooStick(30, 14, 14, 'r') + bambooStick(15, 40, 17, 'g') + bambooStick(30, 40, 17, 'g') + bambooStick(45, 40, 17, 'g') + bambooStick(15, 64, 17, 'b') + bambooStick(30, 64, 17, 'b') + bambooStick(45, 64, 17, 'b');
+    if (n === 8) return bambooStick(12, 25, 25, 'g') + bambooStick(24, 25, 25, 'g') + bambooStick(36, 25, 25, 'g') + bambooStick(48, 25, 25, 'g') + bambooStick(12, 57, 25, 'b') + bambooStick(24, 57, 25, 'b') + bambooStick(36, 57, 25, 'b') + bambooStick(48, 57, 25, 'b');
+    if (n === 9) return bambooStick(15, 17, 19, 'g') + bambooStick(30, 17, 19, 'r') + bambooStick(45, 17, 19, 'b') + bambooStick(15, 41, 19, 'g') + bambooStick(30, 41, 19, 'r') + bambooStick(45, 41, 19, 'b') + bambooStick(15, 65, 19, 'g') + bambooStick(30, 65, 19, 'r') + bambooStick(45, 65, 19, 'b');
+    return '';
+  }
+
+  function whiteDragonArt() {
+    return '<rect x="13" y="13" width="34" height="56" rx="3.5" fill="none" stroke="' + C_BLUE + '" stroke-width="3.2"/>' +
+      '<rect x="19.5" y="19.5" width="21" height="43" rx="2" fill="none" stroke="' + C_BLUE + '" stroke-width="1.7" opacity="0.75"/>';
+  }
+
+  const TILE_FACE = (function () {
+    const faces = new Array(34);
+    for (let t = 0; t < 34; t++) {
+      if (t < 9) faces[t] = '<span class="big">' + MJ.NUM_ZH[t] + '</span><span class="suit">萬</span>';
+      else if (t < 18) faces[t] = svgTile(dotsArt(t - 9 + 1), 'tile-dots');
+      else if (t < 27) faces[t] = svgTile(bambooArt(t - 18 + 1), 'tile-bamboo');
+      else if (t === 33) faces[t] = svgTile(whiteDragonArt(), 'tile-white');
+      else faces[t] = '<span class="big">' + MJ.HONOR_ZH[t - 27] + '</span>';
+    }
+    return faces;
+  })();
+
+  function tileHTML(t, opts) {
+    opts = opts || {};
+    const cls = ['tile'];
+    if (t < 27) {
+      cls.push(['s-wan', 's-tong', 's-suo'][Math.floor(t / 9)]);
+    } else {
+      cls.push('honor');
+      if (t === 31) cls.push('d-red');
+      else if (t === 32) cls.push('d-green');
+      else if (t === 33) cls.push('d-white');
+    }
+    if (opts.cls) {
+      String(opts.cls).split(/\s+/).forEach(c => { if (c) cls.push(c); });
+    }
+    const attrs = [];
+    if (opts.action) attrs.push('data-action="' + opts.action + '"');
+    if (opts.tileAttr !== false) attrs.push('data-tile="' + t + '"');
+    if (opts.idx !== undefined) attrs.push('data-idx="' + opts.idx + '"');
+    if (opts.title) attrs.push('title="' + esc(opts.title) + '"');
+    if (opts.aria) attrs.push('aria-label="' + esc(opts.aria) + '"');
+    const tag = opts.action ? 'button' : 'div';
+    if (opts.action) {
+      attrs.push('type="button"');
+      if (opts.disabled) attrs.push('disabled');
+    }
+    return '<' + tag + ' class="' + cls.join(' ') + '" ' + attrs.join(' ') + '>' + TILE_FACE[t] + '</' + tag + '>';
+  }
+
+  function inlineTile(t) {
+    return '<span class="inline-tile ' + suitClass(t) + '">' + MJ.tileLabel(t) + '</span>';
+  }
+
+  function meldHTML(m, small) {
+    const cls = 'meld ' + m.type;
+    const tileCls = small ? 'meld-t tiny' : 'meld-t';
+    const list = m.tiles.slice().sort((a, b) => a - b);
+    let inner = '';
+    list.forEach((t, i) => {
+      inner += tileHTML(t, { cls: tileCls, tileAttr: false });
+      if (m.type === 'kong' && i === 1) inner += '<span class="kong-split"></span>';
+    });
+    const title = m.type === 'chow' ? 'Chow' : m.type === 'pong' ? 'Pong' : (m.concealed ? 'Concealed kong' : 'Kong');
+    return '<span class="' + cls + '" title="' + title + '">' + inner + '</span>';
+  }
+
+  function tileCounts(tiles) {
+    const c = new Array(34).fill(0);
+    for (const t of tiles) c[t]++;
+    return c;
+  }
+
+  function removeTilesFromHand(hand, tiles) {
+    const h = hand.slice();
+    for (const t of tiles) {
+      const i = h.indexOf(t);
+      if (i >= 0) h.splice(i, 1);
+    }
+    return h;
+  }
+
+  function visibleCountsFor(playerIdx) {
+    const v = new Array(34).fill(0);
+    for (const P of G.players) {
+      for (const t of P.discards) v[t]++;
+      for (const m of P.melds) for (const t of m.tiles) v[t]++;
+    }
+    return v;
+  }
+
+  /* ============================================================
+     Persistent state (pi.state when present)
+     ============================================================ */
+
+  function applyState(st) {
+    if (!st || typeof st !== 'object') return;
+    if (typeof st.coach === 'boolean') S.coach = st.coach;
+    if (typeof st.minFanOn === 'boolean') S.minFanOn = st.minFanOn;
+    for (const k of STAT_KEYS) {
+      if (st[k] !== undefined) S.stats[k] = num(st[k]);
+    }
+  }
+
+  function bumpStat(key, val) {
+    val = val === undefined ? 1 : val;
+    if (key === 'bestFan') S.stats.bestFan = Math.max(num(S.stats.bestFan), val);
+    else S.stats[key] = num(S.stats[key]) + val;
+    if (hasPi) {
+      try {
+        pi.state.change(draft => {
+          if (key === 'bestFan') {
+            const prev = typeof draft.bestFan === 'number' ? draft.bestFan : 0;
+            draft.bestFan = Math.max(prev, val);
+          } else {
+            const prev = typeof draft[key] === 'number' ? draft[key] : 0;
+            draft[key] = prev + val;
+          }
+        }).catch(() => {});
+      } catch (e) { /* Pi unavailable */ }
+    } else if (hasLocal) {
+      const patch = {};
+      if (key === 'bestFan') patch.bestFan = Math.max(num(localState.bestFan), val);
+      else patch[key] = num(localState[key]) + val;
+      saveLocal(patch);
+    }
+  }
+
+  function setSetting(key, val) {
+    S[key] = val;
+    if (hasPi) {
+      try { pi.state.change(draft => { draft[key] = val; }).catch(() => {}); } catch (e) { /* ignore */ }
+    } else if (hasLocal) {
+      const patch = {};
+      patch[key] = val;
+      saveLocal(patch);
+    }
+  }
+
+  function resetStats() {
+    for (const k of STAT_KEYS) S.stats[k] = 0;
+    if (hasPi) {
+      try {
+        pi.state.change(draft => {
+          draft.handsPlayed = 0; draft.handsWon = 0; draft.selfDraws = 0; draft.bestFan = 0;
+          draft.drillTotal = 0; draft.drillBest = 0; draft.quizTotal = 0; draft.quizCorrect = 0;
+        }).catch(() => {});
+      } catch (e) { /* ignore */ }
+    } else if (hasLocal) {
+      const patch = {};
+      for (const k of STAT_KEYS) patch[k] = 0;
+      saveLocal(patch);
+    }
+  }
+
+  /* ============================================================
+     Game engine
+     ============================================================ */
+
+  function newHand() {
+    const seq = ++gameSeq;
+    const wall = MJ.shuffle(MJ.buildWall());
+    const names = ['You', 'Mei', 'Kin', 'Wah'];
+    const players = names.map((name, i) => ({
+      i, name,
+      hand: MJ.sortTiles(wall.splice(0, 13)),
+      melds: [],
+      discards: []
+    }));
+    const first = wall.shift();
+    players[0].hand.push(first);
+    players[0].hand = MJ.sortTiles(players[0].hand);
+    G = {
+      gen: seq,
+      wall,
+      players,
+      turn: 0,
+      phase: 'user_discard',
+      drawnTile: first,
+      lastDiscard: null,
+      pendingClaims: null,
+      result: null,
+      canSelfWin: true,
+      hint: null,
+      flags: { replacementWin: false, lastTileDraw: false },
+      notice: null
+    };
+    render();
+  }
+
+  function makeCtx(selfDraw, seat, ronTile) {
+    return {
+      selfDraw: !!selfDraw,
+      seatWind: seat,
+      roundWind: 0,
+      minFan: currentMinFan(),
+      replacementWin: !!(selfDraw && G.flags && G.flags.replacementWin),
+      lastTileDraw: !!(selfDraw && G.flags && G.flags.lastTileDraw),
+      lastTileDiscard: !!(!selfDraw && G.wall.length === 0),
+      robbingKong: false,
+      ronTile: selfDraw ? undefined : ronTile
+    };
+  }
+
+  function setNotice(text) {
+    if (!G) return;
+    G.notice = text;
+    const gen = G.gen;
+    setTimeout(() => {
+      if (G && G.gen === gen && G.notice === text) {
+        G.notice = null;
+        if (!G.result || G.result.type !== 'win') render();
+      }
+    }, 2600);
+  }
+
+  function drawFor(p) {
+    if (!G || G.phase === 'over') return;
+    if (!G.wall.length) { endDraw(); return; }
+    const wasLast = G.wall.length === 1;
+    const tile = G.wall.shift();
+    const P = G.players[p];
+    P.hand.push(tile);
+    P.hand = MJ.sortTiles(P.hand);
+    G.turn = p;
+    G.drawnTile = tile;
+    G.flags = { replacementWin: false, lastTileDraw: wasLast };
+    G.canSelfWin = true;
+    G.hint = null;
+    G.pendingClaims = null;
+    if (p === 0) {
+      G.phase = 'user_discard';
+      render();
+    } else {
+      G.phase = 'ai';
+      render();
+      later(() => runAI(p), 620);
+    }
+  }
+
+  function drawReplacement(p) {
+    if (!G || G.phase === 'over') return;
+    if (!G.wall.length) { endDraw(); return; }
+    const wasLast = G.wall.length === 1;
+    const tile = G.wall.pop();
+    const P = G.players[p];
+    P.hand.push(tile);
+    if (p === 0) P.hand = MJ.sortTiles(P.hand);
+    G.turn = p;
+    G.drawnTile = tile;
+    G.flags = { replacementWin: true, lastTileDraw: wasLast };
+    G.canSelfWin = true;
+    G.hint = null;
+    G.pendingClaims = null;
+    G.lastDiscard = null;
+    if (p === 0) {
+      G.phase = 'user_discard';
+      render();
+    } else {
+      G.phase = 'ai';
+      render();
+      later(() => runAI(p), 680);
+    }
+  }
+
+  function runAI(p) {
+    if (!G || G.phase !== 'ai' || G.turn !== p || G.phase === 'over') return;
+    const P = G.players[p];
+    if (G.canSelfWin) {
+      const res = MJ.scoreWin(P.hand, P.melds, makeCtx(true, p));
+      if (res.shape && res.qualifies) {
+        endWin(p, { selfDraw: true, winTile: G.drawnTile, winResult: res });
+        return;
+      }
+    }
+    const visible = visibleCountsFor(p);
+    const tile = MJ.chooseAIDiscard(P.hand, P.melds.length, visible);
+    const idx = P.hand.indexOf(tile);
+    if (idx < 0) return;
+    P.hand.splice(idx, 1);
+    P.discards.push(tile);
+    G.lastDiscard = { tile, by: p };
+    G.pendingClaims = null;
+    G.hint = null;
+    G.canSelfWin = false;
+    render();
+    const gen = G.gen;
+    later(() => {
+      if (G && G.phase === 'ai' && G.turn === p) afterDiscard(p, tile);
+    }, 300, gen);
+  }
+
+  function aiShantenNow(P) {
+    return MJ.shantenCounts(tileCounts(P.hand), P.melds.length);
+  }
+
+  function computeAIClaims(discarder, tile) {
+    const claims = [];
+    const rng = Math.random;
+    for (let p = 1; p < 4; p++) {
+      if (p === discarder) continue;
+      const P = G.players[p];
+      const dist = (p - discarder + 4) % 4;
+      const win = MJ.scoreWin(P.hand.concat(tile), P.melds, makeCtx(false, p, tile));
+      if (win.shape && win.qualifies) {
+        claims.push({ player: p, type: 'ron', priority: 3, dist, tile, win });
+        continue;
+      }
+      if (G.wall.length === 0) continue;
+      const counts = tileCounts(P.hand);
+      const curSh = MJ.shantenCounts(counts, P.melds.length);
+      let claimed = false;
+
+      if (counts[tile] >= 3) {
+        const after = removeTilesFromHand(P.hand, [tile, tile, tile]);
+        const shAfter = MJ.shantenCounts(tileCounts(after), P.melds.length + 1);
+        if (shAfter <= curSh && shAfter >= 0 && rng() < 0.72) {
+          claims.push({ player: p, type: 'kong', priority: 2, dist, tile, remove: [tile, tile, tile] });
+          claimed = true;
+        }
+      }
+      if (!claimed && counts[tile] >= 2) {
+        const after = removeTilesFromHand(P.hand, [tile, tile]);
+        const rows = MJ.analyzeDiscards(after, P.melds.length + 1, null, { ukeire: false });
+        const newSh = rows[0].shanten;
+        if (newSh < curSh && newSh >= 0 && rng() < 0.88) {
+          claims.push({ player: p, type: 'pong', priority: 2, dist, tile, remove: [tile, tile] });
+          claimed = true;
+        }
+      }
+      if (!claimed && p === (discarder + 1) % 4 && tile < 27) {
+        const suit = Math.floor(tile / 9);
+        const pos = tile % 9;
+        const pairs = [[pos - 2, pos - 1], [pos - 1, pos + 1], [pos + 1, pos + 2]];
+        let bestChow = null;
+        for (const ab of pairs) {
+          const a = ab[0], b = ab[1];
+          if (a < 0 || b > 8) continue;
+          const ta = suit * 9 + a, tb = suit * 9 + b;
+          if (counts[ta] <= 0 || counts[tb] <= 0) continue;
+          const after = removeTilesFromHand(P.hand, [ta, tb]);
+          if (after.length + 3 * (P.melds.length + 1) !== 14) continue;
+          const rows = MJ.analyzeDiscards(after, P.melds.length + 1, null, { ukeire: false });
+          const newSh = rows[0].shanten;
+          if (newSh < curSh && newSh >= 0) {
+            if (!bestChow || newSh < bestChow.newSh) {
+              bestChow = { newSh, remove: [ta, tb], meldTiles: [ta, tb, tile].sort((x, y) => x - y) };
+            }
+          }
+        }
+        if (bestChow && rng() < 0.84) {
+          claims.push({ player: p, type: 'chow', priority: 1, dist, tile, remove: bestChow.remove, meldTiles: bestChow.meldTiles });
+        }
+      }
+    }
+    return claims;
+  }
+
+  function computeUserClaims(discarder, tile) {
+    const P = G.players[0];
+    const win = MJ.scoreWin(P.hand.concat(tile), P.melds, makeCtx(false, 0, tile));
+    const base = {
+      win,
+      canWin: !!(win.shape && win.qualifies),
+      lowWin: (win.shape && !win.qualifies) ? win : null,
+      pong: false, kong: false, chows: []
+    };
+    if (G.wall.length === 0) return base;
+    const counts = tileCounts(P.hand);
+    base.pong = counts[tile] >= 2;
+    base.kong = counts[tile] >= 3;
+    if (discarder === 3 && tile < 27) {
+      const suit = Math.floor(tile / 9), pos = tile % 9;
+      const pairs = [[pos - 2, pos - 1], [pos - 1, pos + 1], [pos + 1, pos + 2]];
+      for (const ab of pairs) {
+        const a = ab[0], b = ab[1];
+        if (a < 0 || b > 8) continue;
+        const ta = suit * 9 + a, tb = suit * 9 + b;
+        if (counts[ta] > 0 && counts[tb] > 0) {
+          base.chows.push({ remove: [ta, tb], meldTiles: [ta, tb, tile].sort((x, y) => x - y) });
+        }
+      }
+    }
+    return base;
+  }
+
+  function pickClaim(claims) {
+    if (!claims || !claims.length) return null;
+    const sorted = claims.slice().sort((a, b) => b.priority - a.priority || a.dist - b.dist);
+    return sorted[0];
+  }
+
+  function afterDiscard(discarder, tile) {
+    if (!G || G.phase === 'over') return;
+    const aiClaims = computeAIClaims(discarder, tile);
+    if (discarder !== 0) {
+      const user = computeUserClaims(discarder, tile);
+      G.pendingClaims = { tile, by: discarder, user, ai: aiClaims };
+      G.lastDiscard = { tile, by: discarder };
+      if (user.canWin || user.lowWin || user.pong || user.kong || user.chows.length > 0) {
+        G.phase = 'claim';
+        render();
+        return;
+      }
+      G.pendingClaims = null;
+    }
+    const chosen = pickClaim(aiClaims);
+    if (chosen) {
+      applyClaim(chosen, discarder, tile);
+      return;
+    }
+    if (G.wall.length === 0) {
+      endDraw();
+      return;
+    }
+    drawFor((discarder + 1) % 4);
+  }
+
+  function applyClaim(claim, discarder, tile) {
+    if (!G || G.phase === 'over') return;
+    if (claim.type === 'ron') {
+      endWin(claim.player, { selfDraw: false, from: discarder, winTile: tile, winResult: claim.win });
+      return;
+    }
+    const P = G.players[claim.player];
+    const dr = G.players[discarder].discards;
+    const di = dr.lastIndexOf(tile);
+    if (di >= 0) dr.splice(di, 1);
+    for (const t of claim.remove) {
+      const i = P.hand.indexOf(t);
+      if (i >= 0) P.hand.splice(i, 1);
+    }
+    let meld;
+    if (claim.type === 'pong') meld = { type: 'pong', tiles: [tile, tile, tile], concealed: false, from: discarder };
+    else if (claim.type === 'kong') meld = { type: 'kong', tiles: [tile, tile, tile, tile], concealed: false, from: discarder };
+    else meld = { type: 'chow', tiles: claim.meldTiles.slice().sort((a, b) => a - b), concealed: false, from: discarder };
+    P.melds.push(meld);
+    G.turn = claim.player;
+    G.lastDiscard = null;
+    G.drawnTile = null;
+    G.pendingClaims = null;
+    G.hint = null;
+    if (claim.type === 'kong') {
+      G.canSelfWin = true;
+      drawReplacement(claim.player);
+      return;
+    }
+    G.canSelfWin = false;
+    if (claim.player === 0) {
+      G.phase = 'user_discard';
+      render();
+    } else {
+      G.phase = 'ai';
+      render();
+      later(() => runAI(claim.player), 700);
+    }
+  }
+
+  function endWin(winner, info) {
+    if (!G || G.phase === 'over') return;
+    G.phase = 'over';
+    G.pendingClaims = null;
+    G.hint = null;
+    G.notice = null;
+    G.result = { type: 'win', winner, selfDraw: !!info.selfDraw, from: info.from, winTile: info.winTile, winResult: info.winResult };
+    bumpStat('handsPlayed', 1);
+    if (winner === 0) {
+      bumpStat('handsWon', 1);
+      if (info.selfDraw) bumpStat('selfDraws', 1);
+      bumpStat('bestFan', info.winResult.total);
+    }
+    render();
+  }
+
+  function endDraw() {
+    if (!G || G.phase === 'over') return;
+    G.phase = 'over';
+    G.pendingClaims = null;
+    G.hint = null;
+    G.notice = null;
+    G.result = { type: 'draw' };
+    bumpStat('handsPlayed', 1);
+    render();
+  }
+
+  function getUserWin() {
+    if (!G || G.phase !== 'user_discard' || !G.canSelfWin) return null;
+    return MJ.scoreWin(G.players[0].hand, G.players[0].melds, makeCtx(true, 0));
+  }
+
+  function getUserKongs() {
+    const empty = { concealed: [], added: [] };
+    if (!G || G.phase !== 'user_discard' || !G.canSelfWin || !G.wall.length) return empty;
+    const P = G.players[0];
+    if (P.hand.length + 3 * P.melds.length !== 14) return empty;
+    const counts = tileCounts(P.hand);
+    const concealed = [], added = [];
+    for (let t = 0; t < 34; t++) if (counts[t] === 4) concealed.push(t);
+    for (const m of P.melds) {
+      if (m.type === 'pong' && counts[m.tiles[0]] > 0) added.push(m.tiles[0]);
+    }
+    return { concealed, added };
+  }
+
+  function userDiscard(tile) {
+    if (!G || G.phase !== 'user_discard') return;
+    const P = G.players[0];
+    const i = P.hand.indexOf(tile);
+    if (i < 0) return;
+    P.hand.splice(i, 1);
+    P.hand = MJ.sortTiles(P.hand);
+    P.discards.push(tile);
+    G.drawnTile = null;
+    G.lastDiscard = { tile, by: 0 };
+    G.hint = null;
+    G.pendingClaims = null;
+    G.canSelfWin = false;
+    G.phase = 'resolving';
+    afterDiscard(0, tile);
+  }
+
+  function userWin() {
+    if (!G || G.phase !== 'user_discard' || !G.canSelfWin) return;
+    const P = G.players[0];
+    const res = MJ.scoreWin(P.hand, P.melds, makeCtx(true, 0));
+    if (res.shape && res.qualifies) {
+      endWin(0, { selfDraw: true, winTile: G.drawnTile, winResult: res });
+    }
+  }
+
+  function userConcealedKong(tile) {
+    if (!G || G.phase !== 'user_discard' || !G.canSelfWin || !G.wall.length) return;
+    const P = G.players[0];
+    const counts = tileCounts(P.hand);
+    if (counts[tile] < 4) return;
+    let removed = 0;
+    const kept = [];
+    for (const t of P.hand) {
+      if (t === tile && removed < 4) { removed++; continue; }
+      kept.push(t);
+    }
+    P.hand = MJ.sortTiles(kept);
+    P.melds.push({ type: 'kong', tiles: [tile, tile, tile, tile], concealed: true });
+    G.drawnTile = null;
+    G.hint = null;
+    drawReplacement(0);
+  }
+
+  function userAddKong(tile) {
+    if (!G || G.phase !== 'user_discard' || !G.canSelfWin || !G.wall.length) return;
+    const P = G.players[0];
+    const mi = P.melds.findIndex(m => m.type === 'pong' && m.tiles[0] === tile);
+    const hi = P.hand.indexOf(tile);
+    if (mi < 0 || hi < 0) return;
+    P.hand.splice(hi, 1);
+    P.hand = MJ.sortTiles(P.hand);
+    const m = P.melds[mi];
+    m.type = 'kong';
+    m.tiles = [tile, tile, tile, tile];
+    m.concealed = false;
+    m.added = true;
+    G.drawnTile = null;
+    G.hint = null;
+    drawReplacement(0);
+  }
+
+  function handleUserClaim(type, chowIndex) {
+    if (!G || G.phase !== 'claim' || !G.pendingClaims) return;
+    const pend = G.pendingClaims;
+    const by = pend.by, tile = pend.tile;
+    if (type === 'pass') {
+      G.pendingClaims = null;
+      const chosen = pickClaim(pend.ai || []);
+      if (chosen) applyClaim(chosen, by, tile);
+      else if (G.wall.length === 0) endDraw();
+      else drawFor((by + 1) % 4);
+      return;
+    }
+    const u = pend.user;
+    const dist = (0 - by + 4) % 4;
+    let claim = null;
+    if (type === 'win' && u.canWin) claim = { player: 0, type: 'ron', priority: 3, dist, tile, win: u.win };
+    else if (type === 'pong' && u.pong) claim = { player: 0, type: 'pong', priority: 2, dist, tile, remove: [tile, tile] };
+    else if (type === 'kong' && u.kong) claim = { player: 0, type: 'kong', priority: 2, dist, tile, remove: [tile, tile, tile] };
+    else if (type === 'chow' && u.chows[chowIndex]) {
+      const c = u.chows[chowIndex];
+      claim = { player: 0, type: 'chow', priority: 1, dist, tile, remove: c.remove, meldTiles: c.meldTiles };
+    }
+    if (!claim) return;
+    G.pendingClaims = null;
+    const chosen = pickClaim((pend.ai || []).concat([claim]));
+    if (chosen.player !== 0) {
+      setNotice(G.players[chosen.player].name + ' had claim priority (' + (chosen.type === 'ron' ? 'win' : chosen.type) + ').');
+    }
+    applyClaim(chosen, by, tile);
+  }
+
+  /* ============================================================
+     Game coaching
+     ============================================================ */
+
+  function completeWinLabel(win) {
+    return 'Winning hand — <b>' + win.total + ' fan</b>' + (win.capped ? ' (capped from ' + win.rawTotal + ')' : '') + '. Declare Win or keep shaping.';
+  }
+
+  function computeCoach() {
+    if (!G) return { text: '' };
+    const P = G.players[0];
+    const open = P.melds.length;
+    const vis = visibleCountsFor(0);
+    const min = currentMinFan();
+    if (G.phase === 'over') return { text: 'Hand complete — review the fan breakdown, then deal the next hand.' };
+    if (G.phase === 'claim') {
+      const a = MJ.analyze13(P.hand, open, vis);
+      if (a.shanten === 0 && a.improve.length) {
+        return { text: 'While you decide: tenpai, waiting on <b>' + a.improve.map(MJ.tileLabel).join('、') + '</b> (' + a.ukeire + ' unseen).' };
+      }
+      return { text: 'While you decide: <b>' + shShort(a.shanten) + '</b> · ' + a.ukeire + ' tiles improve.' };
+    }
+    if (G.phase === 'user_discard') {
+      if (G.canSelfWin) {
+        const w = MJ.scoreWin(P.hand, P.melds, makeCtx(true, 0));
+        if (w.shape && w.qualifies) return { text: completeWinLabel(w), win: w };
+        if (w.shape && !w.qualifies) return { text: 'Complete shape, but only <b>' + w.total + ' fan</b> — ' + min + ' needed. Discard to continue.', low: w };
+      }
+      const rows = MJ.analyzeDiscards(P.hand, open, vis, { ukeire: true });
+      const top = rows[0];
+      const bestSh = top.shanten;
+      const sameSh = rows.filter(r => r.shanten === bestSh);
+      const bestUk = Math.max.apply(null, sameSh.map(r => r.ukeire));
+      if (bestSh === 0) {
+        const waits = top.improve.map(MJ.tileLabel).join('、');
+        return { text: 'Best shape: <b>tenpai</b> after a discard · <b>' + bestUk + '</b> useful tiles (' + waits + ')', rows, bestSh, bestUk };
+      }
+      return { text: 'Best shape: <b>' + bestSh + '-shanten</b> after a discard · up to <b>' + bestUk + '</b> tiles improve', rows, bestSh, bestUk };
+    }
+    // opponent's turn — look at the user's current 13-tile shape
+    const a = MJ.analyze13(P.hand, open, vis);
+    if (a.shanten === 0) {
+      return { text: 'Tenpai · waiting on <b>' + a.improve.map(MJ.tileLabel).join('、') + '</b> · <b>' + a.ukeire + '</b> unseen' };
+    }
+    return { text: '<b>' + a.shanten + '-shanten</b> · <b>' + a.ukeire + '</b> tiles improve your hand' };
+  }
+
+  function showHint() {
+    if (!G || G.phase !== 'user_discard' || !G.canSelfWin) return;
+    if (G.hint) {
+      G.hint = null;
+      render();
+      return;
+    }
+    const P = G.players[0];
+    const rows = MJ.analyzeDiscards(P.hand, P.melds.length, visibleCountsFor(0), { ukeire: true });
+    const minSh = rows[0].shanten;
+    const sameSh = rows.filter(r => r.shanten === minSh);
+    const maxUk = Math.max.apply(null, sameSh.map(r => r.ukeire));
+    const opt = sameSh.filter(r => r.ukeire === maxUk);
+    G.hint = { rows, minSh, maxUk, optimalTiles: opt.map(r => r.tile) };
+    render();
+  }
+
+  /* ============================================================
+     Rendering — header, settings, guide
+     ============================================================ */
+
+  function renderHeader() {
+    const tab = (id, label, zh) => '<button class="tab ' + (S.mode === id ? 'active' : '') + '" data-action="mode" data-mode="' + id + '">' + label + '<span class="tab-zh">' + zh + '</span></button>';
+    const st = S.stats;
+    return '<header class="topbar">' +
+      '<div class="brand">' +
+        '<div class="brand-mark"><span>中</span></div>' +
+        '<div><div class="brand-name">Mahjong Dojo</div><div class="brand-sub">Hong Kong Old Style · 香港麻雀</div></div>' +
+      '</div>' +
+      '<nav class="tabs" aria-label="Sections">' + tab('play', 'Play', '實戰') + tab('drills', 'Drills', '練習') + tab('guide', 'Fan guide', '番數') + '</nav>' +
+      '<div class="top-right">' +
+        '<div class="stat-pill" title="Hands you have won"><b>' + st.handsWon + '</b> wins</div>' +
+        '<div class="stat-pill gold" title="Your best hand so far"><b>' + st.bestFan + '</b> fan best</div>' +
+        '<button class="icon-btn" data-action="settings" aria-label="Table settings" title="Table settings">' + ICON.gear + '</button>' +
+      '</div>' +
+    '</header>' + (S.showSettings ? renderSettings() : '');
+  }
+
+  function renderSettings() {
+    const row = (action, title, sub, on) => '<button class="setting-row" data-action="' + action + '">' +
+      '<span class="setting-copy">' + title + '<small>' + sub + '</small></span>' +
+      '<span class="switch ' + (on ? 'on' : '') + '"></span></button>';
+    return '<aside class="settings-pop" aria-label="Table settings">' +
+      '<div class="pop-title">Table settings</div>' +
+      row('toggle-coach', 'Coach hints', 'Show hand shape and the Hint button', S.coach) +
+      row('toggle-minfan', '3-fan minimum', 'Off = casual 1-fan minimum', S.minFanOn) +
+      '<button class="btn ghost sm" data-action="reset-stats">' + ICON.refresh + ' Reset practice stats</button>' +
+    '</aside>';
+  }
+
+  const FAN_GUIDE = [
+    { fan: '13', zh: '十三么', en: 'Thirteen Orphans', note: 'One of each terminal and honor, plus a pair. Closed hand only.' },
+    { fan: '13', zh: '大四喜', en: 'Big Four Winds', note: 'Pungs or kongs of all four winds.' },
+    { fan: '10', zh: '字一色', en: 'All Honors', note: 'Only winds and dragons.' },
+    { fan: '10', zh: '清幺九', en: 'All Terminals', note: 'Only 1s and 9s — pungs and a pair.' },
+    { fan: '8', zh: '大三元', en: 'Big Three Dragons', note: 'Pungs or kongs of all three dragons.' },
+    { fan: '7', zh: '清一色', en: 'Full Flush', note: 'One suit, no honors.' },
+    { fan: '6', zh: '清龍', en: 'Pure Straight', note: '123 + 456 + 789 in one suit.' },
+    { fan: '6', zh: '小四喜', en: 'Little Four Winds', note: 'Three wind pungs plus a pair of the fourth wind.' },
+    { fan: '5', zh: '小三元', en: 'Little Three Dragons', note: 'Two dragon pungs plus a pair of the third dragon.' },
+    { fan: '4', zh: '七對', en: 'Seven Pairs', note: 'Seven distinct pairs. Closed hand only.' },
+    { fan: '3', zh: '混一色', en: 'Half Flush', note: 'One suit plus honors.' },
+    { fan: '3', zh: '對對胡', en: 'All Pungs', note: 'Four pungs or kongs.' },
+    { fan: '3', zh: '三暗刻', en: 'Three Concealed Pungs', note: 'Three pungs or kongs completed without claiming.' },
+    { fan: '2', zh: '三色同順', en: 'Mixed Triple Chow', note: 'The same chow in all three suits.' },
+    { fan: '2', zh: '一色三同順', en: 'Pure Triple Chow', note: 'Three identical chows in one suit.' },
+    { fan: '1', zh: '自摸', en: 'Self-draw', note: 'Won on your own draw.' },
+    { fan: '1', zh: '門前清', en: 'Concealed Hand', note: 'No exposed melds. Concealed kongs are fine.' },
+    { fan: '1', zh: '平和', en: 'All Chows', note: 'Four chows plus a non-honor pair.' },
+    { fan: '1', zh: '三元牌', en: 'Dragon Pung', note: 'Each pung or kong of 中, 發 or 白.' },
+    { fan: '1', zh: '門風牌', en: 'Seat Wind Pung', note: 'Pung of your seat wind. You are East here.' },
+    { fan: '1', zh: '圈風牌', en: 'Round Wind Pung', note: 'Pung of the round wind. This table is East round.' },
+    { fan: '1', zh: '幺九刻', en: 'Terminal Pung', note: 'Each pung or kong of a 1 or 9.' },
+    { fan: '1', zh: '斷幺', en: 'All Simples', note: 'No terminals and no honors.' },
+    { fan: '1', zh: '缺一門', en: 'One Voided Suit', note: 'Tiles from only two of the three suits.' },
+    { fan: '1', zh: '一般高', en: 'Pure Double Chow', note: 'Two identical chows in one suit.' },
+    { fan: '1', zh: '喜相逢', en: 'Mixed Double Chow', note: 'The same chow in two different suits.' },
+    { fan: '1', zh: '連六', en: 'Short Straight', note: 'Two chows making six consecutive numbers in one suit.' },
+    { fan: '1', zh: '老少副', en: 'Two Terminal Chows', note: '123 + 789 in one suit.' },
+    { fan: '1', zh: '槓上開花', en: 'Kong Replacement Win', note: 'Won on the replacement tile after a kong.' },
+    { fan: '1', zh: '海底撈月', en: 'Last Tile Draw', note: 'Won on the very last tile of the wall.' },
+    { fan: '1', zh: '河底撈魚', en: 'Last Tile Discard', note: 'Won on the discard after the last tile was drawn.' }
+  ];
+
+  function renderGuide() {
+    const groups = [
+      { title: 'Limit hands', min: 13, max: 99 },
+      { title: 'Big hands · 6 to 10 fan', min: 6, max: 12 },
+      { title: 'Core value · 3 to 5 fan', min: 3, max: 5 },
+      { title: '2-fan shapes', min: 2, max: 2 },
+      { title: '1-fan building blocks', min: 1, max: 1 }
+    ];
+    let fanHTML = '';
+    for (const g of groups) {
+      const items = FAN_GUIDE.filter(x => +x.fan >= g.min && +x.fan <= g.max);
+      fanHTML += '<div class="fan-group"><div class="fan-group-title">' + g.title + '</div>';
+      for (const x of items) {
+        fanHTML += '<div class="fan-ref"><span class="fr-val">' + x.fan + '番</span><span class="fr-zh">' + x.zh + '</span><span class="fr-en">' + x.en + '</span><span class="fr-note">' + x.note + '</span></div>';
+      }
+      fanHTML += '</div>';
+    }
+    const settingRow = (action, title, sub, on) => '<button class="setting-row" data-action="' + action + '"><span class="setting-copy">' + title + '<small>' + sub + '</small></span><span class="switch ' + (on ? 'on' : '') + '"></span></button>';
+    return '<section class="view guide-view">' +
+      '<div class="guide-hero">' +
+        '<div class="guide-intro">' +
+          '<div class="eyebrow">FIELD NOTES · 番數</div>' +
+          '<h1>Build four melds and a pair.<br><em>Then make it worth 3 fan.</em></h1>' +
+          '<p>Hong Kong Old Style rewards speed and value together. A hand needs a complete shape <b>and</b> enough fan to declare. These are the house rules used on this practice table — every table plays a little differently, so treat them as a solid common baseline.</p>' +
+        '</div>' +
+        '<div class="rule-chips">' +
+          '<div class="rule-chip"><div class="rc-num">4 + 1</div><div class="rc-label">Shape</div><div class="rc-sub">Four melds (chow, pong or kong) and one pair.</div></div>' +
+          '<div class="rule-chip"><div class="rc-num">3 番</div><div class="rc-label">Minimum</div><div class="rc-sub">A complete shape still needs 3 fan to win. Toggle this in settings.</div></div>' +
+          '<div class="rule-chip"><div class="rc-num">136</div><div class="rc-label">Tiles</div><div class="rc-sub">Three suits, four winds, three dragons. No flowers.</div></div>' +
+          '<div class="rule-chip"><div class="rc-num">13 番</div><div class="rc-label">Limit</div><div class="rc-sub">Patterns stack, then the total is capped at 13 fan.</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="guide-grid">' +
+        '<div class="guide-card">' +
+          '<h2>Fan reference</h2>' +
+          '<div class="gc-sub">Patterns can combine unless one replaces another (for example, Full Flush replaces Half Flush). Total is capped at 13 fan.</div>' +
+          fanHTML +
+        '</div>' +
+        '<div class="guide-side">' +
+          '<div class="guide-card">' +
+            '<h2>How to think at the table</h2>' +
+            '<ol class="strategy-list">' +
+              '<li><b>Count shanten first.</b> It is the minimum number of tile swaps to reach tenpai. Tenpai is 0; a complete hand is −1.</li>' +
+              '<li><b>Break ties with ukeire.</b> Ukeire counts the unseen copies of tiles that improve your hand. More outs usually means a faster win.</li>' +
+              '<li><b>Protect tenpai.</b> Do not break a ready hand for a prettier shape unless the extra fan is what gets you over the minimum.</li>' +
+              '<li><b>Plan value early.</b> Dragon pungs, seat/round wind pungs, Half Flush (3), All Pungs (3) and Pure Straight (6) are the everyday ways to qualify.</li>' +
+              '<li><b>Call with a reason.</b> Claiming a tile opens your hand and gives up Concealed Hand (1 fan). Pong a dragon or claim a chow that clearly speeds you up — not just because you can.</li>' +
+              '<li><b>Remember the minimum.</b> A complete shape with only 2 fan cannot be declared under the 3-fan rule. Keep a value route in mind from the opening discard.</li>' +
+            '</ol>' +
+          '</div>' +
+          '<div class="guide-card">' +
+            '<h2>Table rules</h2>' +
+            '<div class="gc-sub">The fine print for this trainer.</div>' +
+            '<ul class="house-list">' +
+              '<li>You are always <b>East</b> and dealer, so East counts as both seat wind and round wind.</li>' +
+              '<li><b>Chow</b> only from the player on your left (North). Pong or kong from anyone.</li>' +
+              '<li>Claims follow priority: win → pong/kong → chow; ties go to the nearest player in turn order.</li>' +
+              '<li>Seven Pairs uses seven distinct pairs; a quad does not count as two pairs.</li>' +
+              '<li>Concealed kongs keep Concealed Hand. Kong replacement tiles are drawn from the back of the wall.</li>' +
+              '<li>One winner per hand; the wall ends in a draw when empty. No flowers and no robbing a kong.</li>' +
+              '<li>Fan values follow one common HKOS table. Many families play 1-fan or 4-fan minimums and different limits.</li>' +
+            '</ul>' +
+          '</div>' +
+          '<div class="guide-card">' +
+            '<h2>Practice settings</h2>' +
+            '<div class="gc-sub">Changes apply immediately and are saved.</div>' +
+            settingRow('toggle-coach', 'Coach hints', 'Live hand shape and the Hint button', S.coach) +
+            settingRow('toggle-minfan', '3-fan minimum', 'Off = casual 1-fan minimum', S.minFanOn) +
+            '<button class="btn ghost sm" data-action="reset-stats" style="margin-top:10px">' + ICON.refresh + ' Reset practice stats</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  /* ============================================================
+     Rendering — play
+     ============================================================ */
+
+  function renderSeat(p, pos) {
+    const P = G.players[p];
+    const active = G.phase !== 'over' && G.phase !== 'claim' && G.turn === p;
+    const lastIdx = (G.lastDiscard && G.lastDiscard.by === p) ? P.discards.length - 1 : -1;
+    let river = '';
+    P.discards.forEach((t, i) => {
+      river += tileHTML(t, { cls: 'tiny' + (i === lastIdx ? ' last' : ''), tileAttr: false, title: MJ.tileLabel(t) });
+    });
+    if (!river) river = '<span class="river-empty">—</span>';
+    let melds = '';
+    if (P.melds.length) {
+      melds = '<div class="meld-row">' + P.melds.map(m => meldHTML(m, true)).join('') + '</div>';
+    }
+    return '<div class="seat seat-' + pos + (active ? ' active' : '') + '">' +
+      '<div class="seat-head">' +
+        '<div class="avatar">' + MJ.WINDS_ZH[p] + '</div>' +
+        '<div class="seat-id"><div class="seat-name">' + P.name + '</div><div class="seat-sub">' + windName(p) + '</div></div>' +
+        '<div class="count-chip" title="Tiles in hand"><span class="back-dot"></span>' + P.hand.length + '</div>' +
+      '</div>' +
+      melds +
+      '<div class="river ' + (pos === 'top' ? 'river-top' : '') + '">' + river + '</div>' +
+    '</div>';
+  }
+
+  function statusText() {
+    if (!G) return '';
+    if (G.phase === 'over') return (G.result && G.result.type === 'draw') ? 'Wall exhausted — draw.' : 'Hand complete.';
+    if (G.phase === 'claim') {
+      return 'You can claim this discard — or pass.';
+    }
+    if (G.phase === 'user_discard') {
+      if (G.canSelfWin) {
+        const w = MJ.scoreWin(G.players[0].hand, G.players[0].melds, makeCtx(true, 0));
+        if (w.shape && w.qualifies) return 'Winning hand — ' + w.total + ' fan! Declare Win or keep playing.';
+        if (w.shape && !w.qualifies) return 'Complete shape, only ' + w.total + ' fan (' + currentMinFan() + ' needed). Discard to continue.';
+      }
+      return G.canSelfWin ? 'Your turn — discard' : 'Claimed — discard a tile';
+    }
+    return G.players[G.turn].name + ' is thinking…';
+  }
+
+  function renderCenter() {
+    const activeSeat = (G.phase === 'over' || G.phase === 'claim') ? -1 : G.turn;
+    const last = G.lastDiscard;
+    const claimPhase = G.phase === 'claim';
+    let dropTile, dropLabel, dropBy;
+    if (last) {
+      dropTile = tileHTML(last.tile, { cls: 'drop-tile', tileAttr: false, title: MJ.tileLabel(last.tile) });
+      dropLabel = claimPhase ? 'Discard to claim' : 'Last discard';
+      dropBy = (last.by === 0 ? 'You' : G.players[last.by].name) + ' · ' + MJ.tileLabel(last.tile);
+    } else {
+      dropTile = '<div class="drop-none">' + (G.phase === 'over' ? 'Done' : (activeSeat === 0 ? 'Your turn' : '—')) + '</div>';
+      dropLabel = G.phase === 'over' ? 'Hand over' : 'Table open';
+      dropBy = G.phase === 'over' ? 'No live discard' : 'No discard yet';
+    }
+    const wind = (seat, cls) => '<div class="wind-mark ' + cls + (activeSeat === seat ? ' active' : '') + '">' + MJ.WINDS_ZH[seat] + '</div>';
+    const mine = G.turn === 0 && G.phase !== 'over' && G.phase !== 'claim';
+    return '<div class="center">' +
+      '<div class="compass">' +
+        wind(2, 'n') + wind(1, 'e') + wind(0, 's') + wind(3, 'w') +
+        '<div class="compass-center"><div class="round-tag">EAST ROUND</div><div class="wall-num">' + G.wall.length + '</div><div class="wall-label">tiles in wall</div></div>' +
+      '</div>' +
+      '<div class="center-drop' + (claimPhase ? ' urgent' : '') + '">' + dropTile +
+        '<div class="drop-meta"><div class="drop-label">' + dropLabel + '</div><div class="drop-by">' + esc(dropBy) + '</div></div>' +
+      '</div>' +
+      '<div class="status-line' + (mine ? ' mine' : '') + '"><span class="status-dot"></span><span>' + esc(statusText()) + '</span></div>' +
+    '</div>';
+  }
+
+  function renderUserMelds() {
+    const P = G.players[0];
+    if (!P.melds.length) return '';
+    return '<div class="user-melds"><span class="melds-label">Melds</span>' + P.melds.map(m => meldHTML(m, false)).join('') + '</div>';
+  }
+
+  function chowSeqLabel(tiles) {
+    const sorted = tiles.slice().sort((a, b) => a - b);
+    const suit = Math.floor(sorted[0] / 9);
+    return sorted.map(t => (t % 9) + 1).join('-') + MJ.SUIT_ZH[suit];
+  }
+
+  function actionBtn(kind, zh, en, detail, attrs) {
+    return '<button class="action-btn action-' + kind + '" ' + attrs + '>' +
+      '<span class="act-zh">' + zh + '</span>' +
+      '<span class="act-copy"><span class="act-en">' + en + '</span>' + (detail ? '<span class="act-detail">' + detail + '</span>' : '') + '</span>' +
+    '</button>';
+  }
+
+  function renderActionBar() {
+    if (!G) return '';
+    if (G.phase === 'claim' && G.pendingClaims) {
+      const p = G.pendingClaims;
+      const u = p.user;
+      const t = p.tile;
+      const byName = p.by === 0 ? 'You' : G.players[p.by].name;
+      const kicker = u.canWin ? 'WIN AVAILABLE' : (u.lowWin ? 'CHECK THE FAN' : 'ACTION NEEDED');
+      let buttons = '';
+      if (u.canWin) buttons += actionBtn('win', '糊', 'Win', '食糊 · ' + u.win.total + '番', 'data-action="claim" data-claim="win" data-tile="' + t + '"');
+      if (u.pong) buttons += actionBtn('pong', '碰', 'Pong', 'Make a triplet', 'data-action="claim" data-claim="pong" data-tile="' + t + '"');
+      if (u.kong) buttons += actionBtn('kong', '槓', 'Kong', 'Four of a kind', 'data-action="claim" data-claim="kong" data-tile="' + t + '"');
+      u.chows.forEach((c, i) => {
+        buttons += actionBtn('chow', '吃', 'Chow', chowSeqLabel(c.meldTiles), 'data-action="claim" data-claim="chow" data-chow="' + i + '" data-tile="' + t + '"');
+      });
+      buttons += actionBtn('pass', '過', 'Pass', 'No claim', 'data-action="claim" data-claim="pass"');
+      const note = (u.lowWin && !u.canWin)
+        ? '<div class="claim-note">Win shape — only ' + u.lowWin.total + '番; ' + currentMinFan() + ' needed.</div>'
+        : '';
+      const canCall = u.canWin || u.pong || u.kong || u.chows.length > 0;
+      const title = canCall
+        ? '<b>' + esc(byName) + '</b> discarded ' + inlineTile(t) + ' — claim it or pass?'
+        : '<b>' + esc(byName) + '</b> discarded ' + inlineTile(t) + ' — you cannot call it.';
+      return '<div class="action-panel claim-panel">' +
+        '<div class="claim-head">' +
+          '<div class="claim-kicker"><span class="pulse-dot"></span>' + kicker + '</div>' +
+          '<div class="claim-title">' + title + '</div>' +
+          note +
+        '</div>' +
+        '<div class="claim-buttons">' + buttons + '</div>' +
+      '</div>';
+    }
+    if (G.phase === 'user_discard') {
+      const win = getUserWin();
+      const kongs = getUserKongs();
+      const hasWin = !!(win && win.shape && win.qualifies);
+      let buttons = '';
+      if (hasWin) buttons += actionBtn('win', '糊', 'Win', '食糊 · ' + win.total + '番', 'data-action="win"');
+      kongs.concealed.forEach(t => {
+        buttons += actionBtn('kong', '槓', 'Concealed kong', '暗槓 · 4 × ' + MJ.tileLabel(t), 'data-action="kong-concealed" data-tile="' + t + '"');
+      });
+      kongs.added.forEach(t => {
+        buttons += actionBtn('kong', '槓', 'Add kong', '加槓 · ' + MJ.tileLabel(t) + ' · upgrade pong', 'data-action="kong-added" data-tile="' + t + '"');
+      });
+      if (buttons) {
+        const title = hasWin
+          ? 'Your hand is complete — declare <b>' + win.total + ' fan</b>!'
+          : 'You can declare a kong before discarding.';
+        return '<div class="action-panel self-panel">' +
+          '<div class="claim-head">' +
+            '<div class="claim-kicker"><span class="pulse-dot"></span>' + (hasWin ? 'WIN AVAILABLE' : 'YOUR OPTIONS') + '</div>' +
+            '<div class="claim-title">' + title + '</div>' +
+          '</div>' +
+          '<div class="claim-buttons">' + buttons + '</div>' +
+        '</div>';
+      }
+      const idle = G.canSelfWin ? 'Pick a tile from your hand' : 'Claimed — discard a tile';
+      return '<div class="action-idle"><span class="dot"></span>' + idle + '</div>';
+    }
+    if (G.phase === 'ai') {
+      return '<div class="action-idle">' + G.players[G.turn].name + ' is thinking…</div>';
+    }
+    return '';
+  }
+
+  function renderUserRiver() {
+    const P = G.players[0];
+    let html = '';
+    P.discards.forEach(t => { html += tileHTML(t, { cls: 'tiny', tileAttr: false, title: MJ.tileLabel(t) }); });
+    if (!html) html = '<span class="river-empty">None yet</span>';
+    return '<div class="river-row"><span class="river-label">Your discards</span><div class="user-river">' + html + '</div></div>';
+  }
+
+  function renderHand() {
+    const P = G.players[0];
+    const active = G.phase === 'user_discard';
+    let rest = P.hand.slice();
+    let drawn = null;
+    if (active && G.drawnTile !== null && G.drawnTile !== undefined) {
+      const idx = rest.lastIndexOf(G.drawnTile);
+      if (idx >= 0) { rest.splice(idx, 1); drawn = G.drawnTile; }
+    }
+    rest = MJ.sortTiles(rest);
+    const hintSet = (G.hint && G.hint.optimalTiles) ? new Set(G.hint.optimalTiles) : null;
+    let html = '';
+    for (const t of rest) {
+      const isHint = hintSet && hintSet.has(t);
+      html += tileHTML(t, {
+        cls: 'hand-tile' + (isHint ? ' hint' : ''),
+        action: active ? 'tile-discard' : null,
+        disabled: !active,
+        title: active ? ('Discard ' + MJ.tileLabel(t)) : MJ.tileLabel(t),
+        aria: MJ.tileLabel(t)
+      });
+    }
+    if (drawn !== null) {
+      html += '<span class="drawn-gap"></span>';
+      const isHint = hintSet && hintSet.has(drawn);
+      html += tileHTML(drawn, {
+        cls: 'hand-tile drawn-tile' + (isHint ? ' hint' : ''),
+        action: active ? 'tile-discard' : null,
+        disabled: !active,
+        title: active ? ('Discard ' + MJ.tileLabel(drawn) + ' (just drawn)') : MJ.tileLabel(drawn) + ' (just drawn)',
+        aria: MJ.tileLabel(drawn) + ' just drawn'
+      });
+    }
+    return html || '<span class="hand-empty">No tiles</span>';
+  }
+
+  function renderUserZone() {
+    const P = G.players[0];
+    return '<div class="user-zone">' +
+      '<div class="user-head">' +
+        '<div class="user-id"><div class="avatar">東</div><div class="seat-id"><div class="seat-name">You</div><div class="seat-sub">East · Dealer · ' + P.hand.length + ' tiles</div></div></div>' +
+        renderUserMelds() +
+      '</div>' +
+      '<div class="action-bar">' + renderActionBar() + '</div>' +
+      renderUserRiver() +
+      '<div class="hand" id="user-hand">' + renderHand() + '</div>' +
+      '<div class="hand-foot"><span>Click a tile to discard</span><span class="dot-sep">·</span><span>Chow only from North (left)</span><span class="dot-sep">·</span><span>Minimum ' + currentMinFan() + ' fan</span></div>' +
+    '</div>';
+  }
+
+  function revealHandHTML(winner, winTile, selfDraw) {
+    const P = G.players[winner];
+    const tiles = P.hand.slice();
+    if (!selfDraw && winTile !== undefined && winTile !== null) tiles.push(winTile);
+    const sorted = MJ.sortTiles(tiles);
+    let marked = false;
+    let html = '';
+    for (const t of sorted) {
+      const isWin = !marked && t === winTile;
+      if (isWin) marked = true;
+      html += tileHTML(t, { cls: 'reveal-tile' + (isWin ? ' win-tile' : ''), tileAttr: false, title: MJ.tileLabel(t) });
+    }
+    for (const m of P.melds) html += meldHTML(m, false);
+    return html;
+  }
+
+  function renderResult() {
+    if (!G || !G.result) return '';
+    const r = G.result;
+    if (r.type === 'draw') {
+      return '<div class="result-overlay"><div class="result-card">' +
+        '<div class="seal">流</div>' +
+        '<div class="result-eyebrow">EXHAUSTIVE DRAW · 流局</div>' +
+        '<h2 class="result-title">Wall exhausted — draw</h2>' +
+        '<div class="result-sub">Nobody completed a winning hand before the last tile. In a real game the dealer would stay on; here, deal a fresh hand and try again.</div>' +
+        '<div class="result-hand">' + revealHandHTML(0, null, true) + '</div>' +
+        '<div class="result-actions"><button class="btn primary lg" data-action="new-hand">Next hand ' + ICON.arrow + '</button></div>' +
+      '</div></div>';
+    }
+    const w = r.winner;
+    const P = G.players[w];
+    const wr = r.winResult;
+    const isUser = w === 0;
+    const title = isUser
+      ? (r.selfDraw ? 'You win by self-draw!' : 'You win!')
+      : P.name + ' wins' + (r.selfDraw ? ' by self-draw' : ' on ' + (r.from === 0 ? 'your discard' : G.players[r.from].name + '’s discard'));
+    let sub;
+    if (isUser) {
+      sub = r.selfDraw ? '自摸 · You drew the winning tile yourself.' : '食糊 · ' + G.players[r.from].name + ' discarded ' + MJ.tileLabel(r.winTile) + '.';
+    } else {
+      sub = r.selfDraw ? '自摸 · ' + P.name + ' drew the winning tile.' : '食糊 · ' + P.name + ' claimed ' + MJ.tileLabel(r.winTile) + '.';
+    }
+    let fanRows = '';
+    for (const t of wr.tags) {
+      fanRows += '<div class="fan-row"><span class="fan-val">+' + t.fan + '番</span><span class="fan-zh">' + t.zh + '</span><span class="fan-en">' + t.name + '</span>' + (t.note ? '<span class="fan-note">' + esc(t.note) + '</span>' : '') + '</div>';
+    }
+    return '<div class="result-overlay"><div class="result-card">' +
+      '<div class="seal">胡</div>' +
+      '<div class="result-eyebrow">' + (r.selfDraw ? 'SELF-DRAW · 自摸' : 'DISCARD WIN · 食糊') + '</div>' +
+      '<h2 class="result-title">' + esc(title) + '</h2>' +
+      '<div class="result-sub">' + esc(sub) + '</div>' +
+      '<div class="fan-hero"><span class="fan-number">' + wr.total + '</span><span class="fan-unit">fan</span>' + (wr.capped ? '<span class="cap-note">capped from ' + wr.rawTotal + '</span>' : '') + '</div>' +
+      '<div class="result-hand">' + revealHandHTML(w, r.winTile, r.selfDraw) + '</div>' +
+      '<div class="fan-list">' + fanRows + '</div>' +
+      '<div class="result-actions"><button class="btn primary lg" data-action="new-hand">Next hand ' + ICON.arrow + '</button></div>' +
+    '</div></div>';
+  }
+
+  function renderCoachBar() {
+    if (!S.coach) {
+      return '<div class="coach-bar muted"><div class="coach-left"><span class="coach-icon">' + ICON.sparkle + '</span><div class="coach-text coach-off">Coach is off. Hand shape and hints are hidden.</div></div><div class="coach-actions"><button class="btn ghost sm" data-action="new-hand">' + ICON.refresh + ' New hand</button></div></div>';
+    }
+    let summary;
+    try { summary = computeCoach(); } catch (e) { summary = { text: 'Shape analysis unavailable for this hand.' }; }
+    let text = summary.text;
+    let showHintBtn = false;
+    if (G.hint) {
+      const h = G.hint;
+      const best = h.rows[0];
+      const optLabels = h.optimalTiles.map(MJ.tileLabel);
+      const waits = best.improve.map(MJ.tileLabel).join('、');
+      text = 'Hint: discard ' + optLabels.map(x => '<b>' + x + '</b>').join(' or ') + ' → ' + (best.shanten === 0 ? 'tenpai' : best.shanten + '-shanten') + ', <b>' + h.maxUk + '</b> useful tiles' + (waits ? ' (' + waits + ')' : '') + '.';
+    } else if (G.phase === 'user_discard' && !(summary.win)) {
+      showHintBtn = true;
+    }
+    return '<div class="coach-bar">' +
+      '<div class="coach-left"><span class="coach-icon">' + ICON.sparkle + '</span><div class="coach-text">' + text + '</div></div>' +
+      '<div class="coach-actions">' +
+        (showHintBtn && G.phase === 'user_discard' ? '<button class="btn ghost sm" data-action="hint">Hint</button>' : '') +
+        (G.hint ? '<button class="btn ghost sm" data-action="hint">Hide hint</button>' : '') +
+        '<button class="btn ghost sm" data-action="new-hand">' + ICON.refresh + ' New hand</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderPlay() {
+    if (!G) return '';
+    return '<section class="view play-view">' +
+      '<div class="table-shell">' +
+        '<div class="table">' +
+          renderSeat(2, 'top') +
+          renderSeat(3, 'left') +
+          renderCenter() +
+          renderSeat(1, 'right') +
+          renderUserZone() +
+        '</div>' +
+        (G.notice ? '<div class="table-toast">' + esc(G.notice) + '</div>' : '') +
+        (G.phase === 'over' ? renderResult() : '') +
+      '</div>' +
+      renderCoachBar() +
+      '<div class="table-foot">Standard 136-tile Hong Kong Old Style · no flowers · ' + currentMinFan() + '-fan minimum ' + (S.minFanOn ? 'on' : 'off') + ' · you are East (dealer) · house rules vary</div>' +
+    '</section>';
+  }
+
+  /* ============================================================
+     Rendering — drills
+     ============================================================ */
+
+  function schedulePreload(mode) {
+    const Dm = D[mode];
+    if (!Dm || Dm.next || Dm.preloading) return;
+    Dm.preloading = true;
+    setTimeout(() => {
+      let n = null;
+      try { n = mode === 'discard' ? MJ.generateDiscardDrill() : MJ.generateWaitQuiz(); } catch (e) { n = null; }
+      if (!Dm.next && n) Dm.next = n;
+      Dm.preloading = false;
+    }, 520);
+  }
+
+  function ensureCurrentDrill() {
+    const mode = S.drillMode, Dm = D[mode];
+    if (!Dm || Dm.current || Dm.generating) return;
+    Dm.generating = true;
+    setTimeout(() => {
+      let obj = null;
+      if (Dm.next) {
+        obj = Dm.next;
+        Dm.next = null;
+      } else {
+        try { obj = mode === 'discard' ? MJ.generateDiscardDrill() : MJ.generateWaitQuiz(); } catch (e) { obj = null; }
+      }
+      Dm.current = obj;
+      Dm.answered = false;
+      Dm.picked = null;
+      Dm.pickedIdx = null;
+      Dm.generating = false;
+      if (S.mode === 'drills') render();
+      if (obj) schedulePreload(mode);
+    }, 30);
+  }
+
+  function nextDrill() {
+    const mode = S.drillMode, Dm = D[mode];
+    if (!Dm || Dm.generating) return;
+    if (Dm.next) {
+      Dm.current = Dm.next;
+      Dm.next = null;
+      Dm.answered = false;
+      Dm.picked = null;
+      Dm.pickedIdx = null;
+      render();
+      schedulePreload(mode);
+    } else {
+      Dm.current = null;
+      Dm.answered = false;
+      Dm.picked = null;
+      Dm.pickedIdx = null;
+      render();
+    }
+  }
+
+  function drillPick(idx, tile) {
+    const Dm = D.discard;
+    if (!Dm.current || Dm.answered) return;
+    const cur = Dm.current;
+    const row = cur.rows.find(r => r.tile === tile);
+    if (!row) return;
+    Dm.answered = true;
+    Dm.picked = tile;
+    Dm.pickedIdx = idx;
+    const isOpt = cur.optimal.some(r => r.tile === tile);
+    bumpStat('drillTotal', 1);
+    if (isOpt) bumpStat('drillBest', 1);
+    render();
+  }
+
+  function quizPick(optIdx) {
+    const Dm = D.quiz;
+    if (!Dm.current || Dm.answered) return;
+    const opt = Dm.current.options[optIdx];
+    if (!opt) return;
+    Dm.answered = true;
+    Dm.pickedIdx = optIdx;
+    bumpStat('quizTotal', 1);
+    if (opt.correct) bumpStat('quizCorrect', 1);
+    render();
+  }
+
+  function renderDealing() {
+    return '<div class="dealing"><div class="spinner"></div><span>Dealing a fresh hand…</span></div>';
+  }
+
+  function renderDiscardCard(Dm) {
+    const cur = Dm.current;
+    const answered = Dm.answered;
+    const picked = Dm.picked;
+    const pickedIdx = Dm.pickedIdx;
+    const rest = cur.hand.slice();
+    const di = rest.lastIndexOf(cur.drawnTile);
+    if (di >= 0) rest.splice(di, 1);
+    const sortedRest = MJ.sortTiles(rest);
+    const ordered = sortedRest.concat([cur.drawnTile]);
+    const optimalSet = new Set(cur.optimal.map(r => r.tile));
+    const bestRow = cur.rows[0];
+    const isOptimalPick = answered && optimalSet.has(picked);
+    const bestMarked = new Set();
+    let tray = '';
+    ordered.forEach((t, idx) => {
+      const isDrawn = idx === ordered.length - 1;
+      const cls = [];
+      if (answered) {
+        if (optimalSet.has(t) && !bestMarked.has(t)) { cls.push('is-best'); bestMarked.add(t); }
+        if (idx === pickedIdx) cls.push('is-picked', isOptimalPick ? 'correct' : 'wrong');
+      }
+      if (isDrawn) cls.push('drawn-tile');
+      if (idx === 13) tray += '<span class="drawn-gap"></span>';
+      tray += tileHTML(t, {
+        cls: 'drill-tile ' + cls.join(' '),
+        action: 'drill-pick',
+        idx: idx,
+        disabled: answered,
+        title: answered ? MJ.tileLabel(t) : 'Discard ' + MJ.tileLabel(t),
+        aria: 'Discard ' + MJ.tileLabel(t)
+      });
+    });
+
+    let html = '<div class="drill-inner">' +
+      '<div class="drill-prompt"><span class="prompt-badge">Discard drill</span><span>You drew ' + inlineTile(cur.drawnTile) + ' — what do you discard?</span></div>' +
+      '<div class="drill-tray' + (answered ? ' disabled' : '') + '">' + tray + '</div>' +
+      '<div class="tray-caption">13 tiles in hand + the tile you just drew</div>';
+
+    if (!answered) {
+      html += '<div class="tray-legend"><span class="legend-item"><span class="legend-swatch gold"></span>Best discard</span><span class="legend-item"><span class="legend-swatch jade"></span>Optimal pick</span><span class="legend-item"><span class="legend-swatch red"></span>Your pick if off</span></div>';
+      html += '<div class="drill-actions"><div class="drill-tip">Count shanten first, then break ties by useful tiles (ukeire). Click any tile in the tray.</div></div>';
+      html += '</div>';
+      return html;
+    }
+
+    const pickedRow = cur.rows.find(r => r.tile === picked) || bestRow;
+    const sameSh = pickedRow.shanten === cur.minSh;
+    const bestLabel = MJ.tileLabel(bestRow.tile);
+    const pickedLabel = MJ.tileLabel(picked);
+    let vClass, vIcon, vTitle, vSub;
+    if (isOptimalPick) {
+      vClass = 'good'; vIcon = ICON.check; vTitle = 'Optimal discard';
+      vSub = 'Discarding <b>' + pickedLabel + '</b> leaves you <b>' + shPhrase(pickedRow) + '</b>' +
+        (pickedRow.shanten === 0 && pickedRow.improve.length ? ' and waiting on <b>' + pickedRow.improve.map(MJ.tileLabel).join('、') + '</b>' : '') +
+        ' — <b>' + pickedRow.ukeire + '</b> useful tiles.';
+      if (cur.optimal.length > 1) {
+        const others = cur.optimal.filter(r => r.tile !== picked).map(r => '<b>' + MJ.tileLabel(r.tile) + '</b>').join('、');
+        vSub += ' Also optimal: ' + others + '.';
+      }
+    } else if (sameSh) {
+      vClass = 'ok'; vIcon = ICON.arrow; vTitle = 'Close — same speed, fewer outs';
+      vSub = '<b>' + pickedLabel + '</b> keeps you <b>' + shPhrase(pickedRow) + '</b>, but only <b>' + pickedRow.ukeire + '</b> useful tiles. <b>' + bestLabel + '</b> gives <b>' + cur.bestUk + '</b>.';
+    } else {
+      vClass = 'bad'; vIcon = ICON.x; vTitle = 'Not quite — this slows your hand';
+      vSub = '<b>' + pickedLabel + '</b> leaves you <b>' + shPhrase(pickedRow) + '</b>. <b>' + bestLabel + '</b> keeps you <b>' + shPhrase(bestRow) + '</b> with <b>' + cur.bestUk + '</b> useful tiles.';
+    }
+
+    // analysis rows: top 5 plus the user's pick if it is further down
+    const showRows = cur.rows.slice(0, 5);
+    if (!showRows.some(r => r.tile === picked)) showRows.push(pickedRow);
+    let rowsHTML = '<div class="arow head"><span></span><span>Discard</span><span>Shape</span><span>Useful tiles</span><span></span></div>';
+    for (const r of showRows) {
+      const isBest = r.shanten === cur.minSh && r.ukeire === cur.bestUk;
+      const isMine = r.tile === picked;
+      const sameSpeed = r.shanten === cur.minSh;
+      const bar = sameSpeed
+        ? '<span class="arow-bar"><i style="width:' + Math.max(4, Math.round(r.ukeire / Math.max(1, cur.bestUk) * 100)) + '%"></i></span>'
+        : '<span class="arow-off">slower</span>';
+      rowsHTML += '<div class="arow' + (isBest ? ' best' : '') + (isMine ? ' mine' : '') + '">' +
+        tileHTML(r.tile, { cls: 'mini', tileAttr: false, title: MJ.tileLabel(r.tile) }) +
+        '<span class="arow-name">' + MJ.tileLabel(r.tile) + (isMine ? '<em>your pick</em>' : '') + '</span>' +
+        '<span class="arow-sh">' + shShort(r.shanten) + '</span>' +
+        bar +
+        '<span class="arow-num">' + (sameSpeed ? r.ukeire : '—') + '</span>' +
+      '</div>';
+    }
+
+    let waitsHTML = '';
+    if (bestRow.improve.length) {
+      waitsHTML += '<div class="wait-tiles">' + bestRow.improve.map(t => tileHTML(t, { cls: 'mini', tileAttr: false, title: MJ.tileLabel(t) })).join('') + '</div>';
+    }
+    let waitCopy;
+    if (bestRow.shanten === 0) {
+      waitCopy = 'Waiting on these tiles after discarding <b>' + bestLabel + '</b>. <b>' + cur.bestUk + '</b> copies are still unseen.';
+    } else {
+      waitCopy = 'These tiles improve your hand after discarding <b>' + bestLabel + '</b>. <b>' + cur.bestUk + '</b> copies are still unseen.';
+    }
+
+    html += '<div class="reveal">' +
+      '<div class="verdict ' + vClass + '"><div class="verdict-icon">' + vIcon + '</div><div><div class="verdict-title">' + vTitle + '</div><div class="verdict-sub">' + vSub + '</div></div></div>' +
+      '<div class="analysis-wrap">' +
+        '<div class="analysis-card"><div class="ac-title">Discard ranking <span>more useful tiles = faster hand</span></div>' + rowsHTML + '</div>' +
+        '<div class="analysis-card waits-card"><div class="ac-title">Best waits <span>after discarding ' + bestLabel + '</span></div>' + waitsHTML + '<div class="wait-copy">' + waitCopy + '</div>' +
+          '<div class="wait-copy" style="opacity:.8">Shanten measures distance from tenpai; ukeire counts the unseen copies that get you closer.</div></div>' +
+      '</div>' +
+      '<div class="drill-actions"><div class="drill-tip">Want more? Try to name the best discard before clicking — then check whether your pick keeps the same shanten.</div>' +
+        '<button class="btn primary" data-action="next-drill">Next hand ' + ICON.arrow + ' <span class="key-hint">N</span></button></div>' +
+    '</div></div>';
+    return html;
+  }
+
+  function renderQuizCard(Dm) {
+    const cur = Dm.current;
+    const answered = Dm.answered;
+    const pickedIdx = Dm.pickedIdx;
+    let tray = '';
+    for (const t of cur.hand) tray += tileHTML(t, { cls: '', tileAttr: false, title: MJ.tileLabel(t) });
+    const letters = ['A', 'B', 'C', 'D'];
+    let opts = '';
+    cur.options.forEach((o, i) => {
+      const isPicked = i === pickedIdx;
+      let cls = 'quiz-opt';
+      let mark = '';
+      if (answered) {
+        if (o.correct) { cls += ' correct'; mark = ICON.check; }
+        else if (isPicked) { cls += ' wrong'; mark = ICON.x; }
+        else cls += ' dim';
+      }
+      opts += '<button class="' + cls + '" data-action="quiz-pick" data-index="' + i + '"' + (answered ? ' disabled' : '') + '>' +
+        '<span class="quiz-letter">' + letters[i] + '</span>' +
+        '<span class="opt-tiles">' + o.tiles.map(t => tileHTML(t, { cls: '', tileAttr: false, title: MJ.tileLabel(t) })).join('') + '</span>' +
+        '<span class="quiz-mark">' + mark + '</span>' +
+      '</button>';
+    });
+    let html = '<div class="drill-inner">' +
+      '<div class="drill-prompt"><span class="prompt-badge">Wait quiz</span><span>Which tiles complete this hand?</span></div>' +
+      '<div class="quiz-tray">' + tray + '</div>' +
+      '<div class="quiz-options">' + opts + '</div>';
+    if (answered) {
+      const wasRight = cur.options[pickedIdx] && cur.options[pickedIdx].correct;
+      const waitLabels = cur.waits.map(MJ.tileLabel).join('、');
+      html += '<div class="reveal">' +
+        '<div class="verdict ' + (wasRight ? 'good' : 'bad') + '" style="margin-top:12px"><div class="verdict-icon">' + (wasRight ? ICON.check : ICON.x) + '</div><div><div class="verdict-title">' + (wasRight ? 'Correct — nice read!' : 'Not quite — here are the waits') + '</div>' +
+        '<div class="verdict-sub">This hand is waiting on <b>' + waitLabels + '</b>. <b>' + cur.remaining + '</b> copies are still unseen.</div></div></div>' +
+        '<div class="analysis-wrap" style="grid-template-columns:1fr">' +
+          '<div class="analysis-card waits-card"><div class="ac-title">Completing tiles <span>shape only — the minimum fan still applies</span></div>' +
+            '<div class="wait-tiles">' + cur.waits.map(t => tileHTML(t, { cls: 'mini', tileAttr: false, title: MJ.tileLabel(t) })).join('') + '</div>' +
+            '<div class="wait-copy">A tile counts as a wait if adding it produces a complete hand shape: four melds and a pair, Seven Pairs, or Thirteen Orphans. Under the 3-fan rule, the completed hand must still have enough fan to declare.</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="drill-actions"><div class="drill-tip">Read waits from the shape, not from hope: try removing each possible pair or chow in turn.</div>' +
+          '<button class="btn primary" data-action="next-drill">Next quiz ' + ICON.arrow + ' <span class="key-hint">N</span></button></div>' +
+      '</div>';
+    } else {
+      html += '<div class="drill-actions"><div class="drill-tip">Count the waits before choosing. Some hands look like one wait but hide a second or third.</div><div class="drill-tip" style="text-align:right;flex:0 0 auto">Press <span class="key-hint">1</span>–<span class="key-hint">4</span> to answer</div></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function renderDrills() {
+    const mode = S.drillMode, Dm = D[mode];
+    const dAcc = pct(S.stats.drillBest, S.stats.drillTotal);
+    const qAcc = pct(S.stats.quizCorrect, S.stats.quizTotal);
+    const card = !Dm.current ? renderDealing() : (mode === 'discard' ? renderDiscardCard(Dm) : renderQuizCard(Dm));
+    return '<section class="view drills-view">' +
+      '<div class="page-head">' +
+        '<div>' +
+          '<div class="eyebrow">PRACTICE LAB · 練習</div>' +
+          '<h1>Read the hand. <em>Find the best tile.</em></h1>' +
+          '<p class="lede">Two fast drills for the decisions that matter most: which tile to let go, and which tiles your hand is actually waiting for. Every answer is checked by the same solver that powers the table.</p>' +
+        '</div>' +
+        '<div class="drill-stats">' +
+          '<div class="stat-card gold"><div class="sc-label">Discard accuracy</div><div class="sc-val">' + (dAcc === null ? '—' : dAcc + '<small>%</small>') + '</div><div class="sc-label" style="margin-top:4px">' + S.stats.drillBest + ' / ' + S.stats.drillTotal + ' optimal</div></div>' +
+          '<div class="stat-card"><div class="sc-label">Wait quiz</div><div class="sc-val">' + (qAcc === null ? '—' : qAcc + '<small>%</small>') + '</div><div class="sc-label" style="margin-top:4px">' + S.stats.quizCorrect + ' / ' + S.stats.quizTotal + ' correct</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="drill-subnav">' +
+        '<button class="subtab ' + (mode === 'discard' ? 'active' : '') + '" data-action="drill-mode" data-mode="discard">Discard drill <span class="sub-zh">打牌</span></button>' +
+        '<button class="subtab ' + (mode === 'quiz' ? 'active' : '') + '" data-action="drill-mode" data-mode="quiz">Wait quiz <span class="sub-zh">聽牌</span></button>' +
+      '</div>' +
+      '<div class="drill-card">' + card + '</div>' +
+    '</section>';
+  }
+
+  /* ============================================================
+     Main render & event handling
+     ============================================================ */
+
+  function render() {
+    let body;
+    if (S.mode === 'play') body = renderPlay();
+    else if (S.mode === 'drills') body = renderDrills();
+    else body = renderGuide();
+    const html = renderHeader() + '<main>' + body + '</main>';
+    if (html === lastHTML) return;
+    lastHTML = html;
+    root.innerHTML = html;
+    if (S.mode === 'drills' && D[S.drillMode] && !D[S.drillMode].current) ensureCurrentDrill();
+  }
+
+  function handleClick(e) {
+    const actionEl = e.target.closest ? e.target.closest('[data-action]') : null;
+    const action = actionEl ? actionEl.getAttribute('data-action') : null;
+    if (S.showSettings && !e.target.closest('.settings-pop') && action !== 'settings') {
+      S.showSettings = false;
+      if (!action) { render(); return; }
+    }
+    if (!action) return;
+    const ds = actionEl.dataset;
+    switch (action) {
+      case 'mode':
+        S.mode = ds.mode;
+        S.showSettings = false;
+        render();
+        break;
+      case 'drill-mode':
+        S.drillMode = ds.mode;
+        render();
+        break;
+      case 'settings':
+        S.showSettings = !S.showSettings;
+        render();
+        break;
+      case 'toggle-coach':
+        setSetting('coach', !S.coach);
+        render();
+        break;
+      case 'toggle-minfan':
+        setSetting('minFanOn', !S.minFanOn);
+        render();
+        break;
+      case 'reset-stats':
+        resetStats();
+        render();
+        break;
+      case 'tile-discard':
+        if (G && G.phase === 'user_discard') userDiscard(+ds.tile);
+        break;
+      case 'claim':
+        if (ds.claim === 'pass') handleUserClaim('pass', 0);
+        else handleUserClaim(ds.claim, ds.chow !== undefined ? +ds.chow : 0);
+        break;
+      case 'win':
+        userWin();
+        break;
+      case 'kong-concealed':
+        userConcealedKong(+ds.tile);
+        break;
+      case 'kong-added':
+        userAddKong(+ds.tile);
+        break;
+      case 'hint':
+        showHint();
+        break;
+      case 'new-hand':
+        S.showSettings = false;
+        newHand();
+        break;
+      case 'drill-pick':
+        drillPick(+ds.idx, +ds.tile);
+        break;
+      case 'quiz-pick':
+        quizPick(+ds.index);
+        break;
+      case 'next-drill':
+        nextDrill();
+        break;
+      default:
+        break;
+    }
+  }
+
+  function handleKey(e) {
+    if (S.mode !== 'drills') return;
+    const tag = e.target && e.target.tagName ? e.target.tagName : '';
+    if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+    const mode = S.drillMode, Dm = D[mode];
+    if (!Dm || !Dm.current) return;
+    if (Dm.answered) {
+      if (e.key === 'n' || e.key === 'N' || e.key === 'Enter') {
+        e.preventDefault();
+        nextDrill();
+      }
+    } else if (mode === 'quiz' && /^[1-4]$/.test(e.key)) {
+      e.preventDefault();
+      quizPick(+e.key - 1);
+    }
+  }
+
+  /* ============================================================
+     Boot
+     ============================================================ */
+
+  root.addEventListener('click', handleClick);
+  document.addEventListener('keydown', handleKey);
+
+  if (hasLocal) applyState(localState);
+  newHand();
+
+  if (hasPi) {
+    try {
+      pi.state.watch(state => {
+        applyState(state);
+        render();
+      });
+    } catch (e) { /* standalone preview */ }
+  }
+
+  // Warm a discard drill in the background so the first visit to Drills is instant.
+  setTimeout(() => {
+    if (!D.discard.next && !D.discard.current && !D.discard.preloading) schedulePreload('discard');
+  }, 1400);
+
+  // Small hook for local inspection and automated tests.
+  window.__dojo = {
+    get game() { return G; },
+    get ui() { return S; },
+    get drills() { return D; },
+    tileHTML,
+    actions: { newHand, userDiscard, handleUserClaim, userWin, userConcealedKong, userAddKong, showHint, setSetting, nextDrill, render }
+  };
+})();
+
+</script>
+</body>
+</html>
