@@ -2293,43 +2293,55 @@ html, body { font-size: 15.5px; }
     return { counts: c, removed };
   }
 
+  function randomNearCompleteHand(rng) {
+    const complete = randomCompleteCounts(rng);
+    if (!complete) return null;
+    const removeN = rng() < 0.22 ? 2 : 1;
+    const cut = removeRandomTiles(complete, removeN, rng);
+    const counts = cut.counts;
+    const added = [];
+    for (let k = 0; k < removeN; k++) {
+      const t = randomTileFromCounts(counts, rng);
+      counts[t]++;
+      added.push(t);
+    }
+    const hand = tilesFromCounts(counts);
+    if (hand.length !== 14 || isWinningShapeCounts(counts, 0)) return null;
+    return { hand, added };
+  }
+
+  function analyzeHand14(hand, added) {
+    const rows = analyzeDiscards(hand, 0, new Array(34).fill(0), { ukeire: true });
+    const minSh = rows[0].shanten;
+    if (minSh < 0 || minSh > 2) return null;
+    const bestSh = rows.filter(r => r.shanten === minSh);
+    // A real decision needs at least two discards that keep the same shanten.
+    if (bestSh.length < 2) return null;
+    const bestUk = Math.max.apply(null, bestSh.map(r => r.ukeire));
+    const optimal = bestSh.filter(r => r.ukeire === bestUk);
+    const second = bestSh.find(r => r.ukeire < bestUk);
+    const gap = second ? bestUk - second.ukeire : bestUk;
+    return { hand: sortTiles(hand), drawnTile: added[added.length - 1], rows, minSh, optimal, bestUk, gap };
+  }
+
   function generateDiscardDrill(rng) {
     rng = rng || Math.random;
     let best = null;
     const attempts = 60;
     for (let attempt = 0; attempt < attempts; attempt++) {
-      const complete = randomCompleteCounts(rng);
-      if (!complete) continue;
-      const removeN = rng() < 0.22 ? 2 : 1;
-      const cut = removeRandomTiles(complete, removeN, rng);
-      const counts = cut.counts;
-      const added = [];
-      for (let k = 0; k < removeN; k++) {
-        const t = randomTileFromCounts(counts, rng);
-        counts[t]++;
-        added.push(t);
-      }
-      const hand = tilesFromCounts(counts);
-      if (hand.length !== 14 || isWinningShapeCounts(counts, 0)) continue;
-      const rows = analyzeDiscards(hand, 0, new Array(34).fill(0), { ukeire: true });
-      const minSh = rows[0].shanten;
-      if (minSh < 0 || minSh > 2) continue;
-      const bestSh = rows.filter(r => r.shanten === minSh);
-      // A real decision needs at least two discards that keep the same shanten.
-      if (bestSh.length < 2) continue;
-      const bestUk = Math.max.apply(null, bestSh.map(r => r.ukeire));
-      const optimal = bestSh.filter(r => r.ukeire === bestUk);
-      const second = bestSh.find(r => r.ukeire < bestUk);
-      const gap = second ? bestUk - second.ukeire : bestUk;
-      const drawnTile = added[added.length - 1];
+      const base = randomNearCompleteHand(rng);
+      if (!base) continue;
+      const cur = analyzeHand14(base.hand, base.added);
+      if (!cur) continue;
+      const { hand, drawnTile, rows, minSh, optimal, bestUk, gap } = cur;
       const drawnIsOptimal = optimal.some(r => r.tile === drawnTile);
       let interest = 0;
       if (minSh === 0) interest += 3;
-      if (!drawnIsOptimal) interest += 3; // the best discard is not simply the tile you just drew
+      if (!drawnIsOptimal) interest += 3;
       if (optimal.length > 1) interest += 1;
       if (gap >= 2) interest += 2; else if (gap === 1) interest += 1;
       if (new Set(hand).size >= 9) interest += 1;
-      const candidate = { hand: sortTiles(hand), drawnTile, rows, minSh, optimal, bestUk, gap, interest };
+      const candidate = Object.assign({}, cur, { interest });
       if (!best || interest > best.interest) best = candidate;
       if (interest >= 8) break;
     }
@@ -2405,6 +2417,74 @@ html, body { font-size: 15.5px; }
     return { hand: best.hand, waits, options: shuffled, remaining: waits.reduce((a, t) => a + 4 - countsFromTiles(best.hand)[t], 0) };
   }
 
+  /* ---------------- Strategy drills ---------------- */
+
+  function maxFanFrom13(counts13, openMelds, minFan) {
+    const waits = computeWaits(counts13, openMelds || 0);
+    let best = 0;
+    for (const w of waits) {
+      const c = counts13.slice();
+      c[w]++;
+      if (c[w] > 4) continue;
+      const res = scoreWin(tilesFromCounts(c), [], { selfDraw: false, seatWind: 0, roundWind: 0, minFan: minFan || 3, ronTile: w });
+      if (res && res.shape) best = Math.max(best, res.total);
+    }
+    return { best: best, waits: waits };
+  }
+
+  const STRATEGY_IDS = ['shanten-first', 'ukeire-tiebreak', 'two-sided', 'value-first'];
+
+  const STRATEGY_TESTS = {
+    // The optimal discard breaks a pair/triplet; every singleton discard is slower.
+    'shanten-first': function (cur) {
+      const counts = countsFromTiles(cur.hand);
+      const pairRows = cur.rows.filter(r => counts[r.tile] >= 2);
+      return pairRows.length > 0 &&
+        pairRows.every(r => r.shanten > cur.minSh) &&
+        cur.optimal.every(r => counts[r.tile] >= 2);
+    },
+    // Same 向聽, gap of at least 4 進張, and the tile just drawn is not the answer.
+    'ukeire-tiebreak': function (cur) {
+      return cur.minSh >= 0 && cur.gap >= 4 && !cur.optimal.some(r => r.tile === cur.drawnTile);
+    },
+    // 聽牌 with a two-sided wait, while another discard also reaches 聽牌 with fewer outs.
+    'two-sided': function (cur) {
+      if (cur.minSh !== 0) return false;
+      const waits = cur.optimal[0].improve;
+      let twoSided = false;
+      for (let i = 0; i < waits.length && !twoSided; i++) {
+        for (let j = i + 1; j < waits.length; j++) {
+          if (suitOf(waits[i]) >= 0 && suitOf(waits[i]) === suitOf(waits[j]) && Math.abs(rankOf(waits[i]) - rankOf(waits[j])) === 3) { twoSided = true; break; }
+        }
+      }
+      if (!twoSided) return false;
+      return cur.rows.some(r => r.shanten === 0 && r.ukeire < cur.bestUk);
+    },
+    // The fastest discard cannot reach the minimum fan; a one-step-slower discard can.
+    'value-first': function (cur, opts) {
+      const minFan = (opts && opts.minFan) || 3;
+      if (cur.minSh !== 1) return false;
+      if (maxFanFrom13(cur.optimal[0].counts13, 0, minFan).best >= minFan) return false;
+      return cur.rows.some(r => r.shanten === cur.minSh + 1 && maxFanFrom13(r.counts13, 0, minFan).best >= minFan);
+    }
+  };
+
+  function generateStrategyDrill(strategyId, rng, opts) {
+    rng = rng || Math.random;
+    const test = STRATEGY_TESTS[strategyId];
+    if (!test) return null;
+    const attempts = strategyId === 'value-first' ? 30 : 60;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const base = randomNearCompleteHand(rng);
+      if (!base) continue;
+      const cur = analyzeHand14(base.hand, base.added);
+      if (!cur) continue;
+      if (!test(cur, opts || {})) continue;
+      return Object.assign(cur, { strategy: strategyId });
+    }
+    return null;
+  }
+
   /* ---------------- Table scoring helpers ---------------- */
 
   function tabulateTiles(c) {
@@ -2419,7 +2499,8 @@ html, body { font-size: 15.5px; }
     shantenCounts, shantenTiles, stdShanten, sevenPairsShanten, thirteenOrphansShanten,
     decomposeCounts, isSevenPairsCounts, isThirteenOrphansCounts, isWinningShapeCounts, isWinningShape,
     computeWaits, scoreWin, ukeireForCounts, analyzeDiscards, analyze13, chooseAIDiscard,
-    visibleAdd, tabulateTiles, randomCompleteCounts, generateDiscardDrill, generateWaitQuiz
+    visibleAdd, tabulateTiles, randomCompleteCounts, generateDiscardDrill, generateWaitQuiz,
+    generateStrategyDrill, maxFanFrom13, STRATEGY_IDS
   };
 
   root.MJ = api;
