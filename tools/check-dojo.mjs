@@ -1,0 +1,64 @@
+// tools/check-dojo.mjs — dev checks for index.html. Run: node tools/check-dojo.mjs
+import fs from 'node:fs';
+
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const coreSrc = scripts.find(s => s.includes('root.MJ = api'));
+const appSrc = scripts.find(s => s.includes('window.__dojo'));
+
+let failures = 0;
+function fail(msg) { failures++; console.error('FAIL ' + msg); }
+
+if (!coreSrc || !appSrc) fail('could not locate core/app script blocks');
+
+const mod = { exports: {} };
+new Function('module', coreSrc)(mod);
+const MJ = mod.exports;
+if (!MJ || typeof MJ.generateDiscardDrill !== 'function') {
+  fail('core module did not export the expected API');
+}
+
+// 1. Japanese jargon must not appear in user-visible strings.
+//    We inspect the *contents* of string literals rather than the raw source, so
+//    identifiers kept by design (a.ukeire, r.shanten, MJ.shantenCounts, the
+//    `.shanten-flow` CSS class) are not mistaken for display text.
+function stringLiterals(src) {
+  const out = [];
+  const re = /'([^'\\\n]*(?:\\.[^'\\\n]*)*)'|"([^"\\\n]*(?:\\.[^"\\\n]*)*)"/g;
+  let m;
+  while ((m = re.exec(src))) out.push(m[1] !== undefined ? m[1] : m[2]);
+  return out;
+}
+const jpRe = /\b(?:shanten|tenpai|ukeire)\b/;
+for (const [src, name] of [[coreSrc, 'core script'], [appSrc, 'app script']]) {
+  for (const lit of stringLiterals(src)) {
+    if (jpRe.test(lit)) fail('Japanese jargon in ' + name + ' string literal: ' + JSON.stringify(lit));
+  }
+}
+// Static HTML + CSS: flag the words only when they stand alone (not part of a
+// longer identifier or a `.class-name`).
+const headSrc = html.slice(0, html.indexOf('<script>'));
+const headJpRe = /(?:^|[^.\w-])(?:shanten|tenpai|ukeire)\b/gim;
+for (const m of headSrc.match(headJpRe) || []) fail('Japanese jargon in HTML/CSS text: ' + m.trim());
+
+// 2. Core drills still generate (20-seed smoke run).
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rng = mulberry32(7);
+let okDrill = 0;
+let okQuiz = 0;
+for (let i = 0; i < 20; i++) {
+  if (MJ.generateDiscardDrill(rng)) okDrill++;
+  if (MJ.generateWaitQuiz(rng)) okQuiz++;
+}
+if (okDrill < 18) fail('generateDiscardDrill returned null too often: ' + okDrill + '/20');
+if (okQuiz < 18) fail('generateWaitQuiz returned null too often: ' + okQuiz + '/20');
+
+if (failures) process.exit(1);
+console.log('OK — jargon gate clean; discard drills ' + okDrill + '/20; wait quizzes ' + okQuiz + '/20');
