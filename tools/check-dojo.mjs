@@ -97,5 +97,28 @@ const tokens = new Set(html.match(/[\u3400-\u9fff]+/g) || []);
 for (const t of tokens) if (!covered(t)) fail('CJK token not in glossary: ' + t);
 console.log('glossary entries: ' + entries.size + ', CJK tokens: ' + tokens.size);
 
+// 5. Strategy drills generate, and satisfy their strategy's sanity check.
+for (const id of MJ.STRATEGY_IDS) {
+  let n = 0;
+  const t0 = Date.now();
+  for (let i = 0; i < 10; i++) {
+    const r = mulberry32(100 + i);
+    const d = MJ.generateStrategyDrill(id, r, { minFan: 3 });
+    if (!d) continue;
+    n++;
+    if (!d.rows || !d.optimal.length) fail(id + ': drill missing rows/optimal');
+    if (!d.optimal.every(o => o.ukeire === d.bestUk && o.shanten === d.minSh)) fail(id + ': optimal set inconsistent');
+    if (id === 'two-sided' && d.minSh !== 0) fail(id + ': two-sided drill is not 聽牌');
+    if (id === 'value-first') {
+      if (MJ.maxFanFrom13(d.optimal[0].counts13, 0, 3).best >= 3) fail('value-first: fast discard already reaches 3 fan');
+    }
+    if (id === 'ukeire-tiebreak' && d.gap < 4) fail('ukeire-tiebreak: gap below 4');
+  }
+  const ms = Math.round((Date.now() - t0) / 10);
+  console.log('strategy ' + id + ': ' + n + '/10 hands, avg ' + ms + ' ms each');
+  if (n < 8) fail(id + ': generated only ' + n + '/10');
+  if (ms > 500) fail(id + ': too slow (' + ms + ' ms avg; lower attempts in generateStrategyDrill)');
+}
+
 if (failures) process.exit(1);
 console.log('OK — jargon gate clean; discard drills ' + okDrill + '/20; wait quizzes ' + okQuiz + '/20');

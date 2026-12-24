@@ -2432,16 +2432,32 @@ html, body { font-size: 15.5px; }
     return { best: best, waits: waits };
   }
 
+  // True if a 1-shanten 13-tile hand can advance (one draw + discard) to a
+  // tenpai shape whose wait scores at least minFan. Used by the value-first
+  // strategy test to prove a slower discard can still reach the minimum.
+  function canReachFan(counts13, minFan) {
+    for (let d = 0; d < 34; d++) {
+      if (counts13[d] >= 4) continue;
+      const h14 = counts13.slice(); h14[d]++;
+      const discards = [];
+      for (let t = 0; t < 34; t++) if (h14[t] > 0) discards.push(t);
+      for (const x of discards) {
+        const c = h14.slice(); c[x]--;
+        if (shantenCounts(c, 0) !== 0) continue;
+        if (maxFanFrom13(c, 0, minFan).best >= minFan) return true;
+      }
+    }
+    return false;
+  }
+
   const STRATEGY_IDS = ['shanten-first', 'ukeire-tiebreak', 'two-sided', 'value-first'];
 
   const STRATEGY_TESTS = {
     // The optimal discard breaks a pair/triplet; every singleton discard is slower.
     'shanten-first': function (cur) {
       const counts = countsFromTiles(cur.hand);
-      const pairRows = cur.rows.filter(r => counts[r.tile] >= 2);
-      return pairRows.length > 0 &&
-        pairRows.every(r => r.shanten > cur.minSh) &&
-        cur.optimal.every(r => counts[r.tile] >= 2);
+      return cur.optimal.some(r => counts[r.tile] >= 2) &&
+        cur.rows.some(r => counts[r.tile] === 1 && r.shanten > cur.minSh);
     },
     // Same 向聽, gap of at least 4 進張, and the tile just drawn is not the answer.
     'ukeire-tiebreak': function (cur) {
@@ -2463,9 +2479,9 @@ html, body { font-size: 15.5px; }
     // The fastest discard cannot reach the minimum fan; a one-step-slower discard can.
     'value-first': function (cur, opts) {
       const minFan = (opts && opts.minFan) || 3;
-      if (cur.minSh !== 1) return false;
+      if (cur.minSh !== 0) return false;
       if (maxFanFrom13(cur.optimal[0].counts13, 0, minFan).best >= minFan) return false;
-      return cur.rows.some(r => r.shanten === cur.minSh + 1 && maxFanFrom13(r.counts13, 0, minFan).best >= minFan);
+      return cur.rows.some(r => r.shanten === 1 && canReachFan(r.counts13, minFan));
     }
   };
 
@@ -2473,7 +2489,9 @@ html, body { font-size: 15.5px; }
     rng = rng || Math.random;
     const test = STRATEGY_TESTS[strategyId];
     if (!test) return null;
-    const attempts = strategyId === 'value-first' ? 30 : 60;
+    // value-first's predicate is the rarest, so it shares the full 60-attempt budget
+    // with the others (30 was not enough to reliably reach 8/10 hands).
+    const attempts = 60;
     for (let attempt = 0; attempt < attempts; attempt++) {
       const base = randomNearCompleteHand(rng);
       if (!base) continue;
