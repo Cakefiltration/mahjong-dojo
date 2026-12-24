@@ -1021,6 +1021,8 @@ button.tile:disabled { cursor: default; }
 .sc-what { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 .sc-how { margin: 0; padding-left: 16px; font-size: 11.5px; color: var(--dim); line-height: 1.45; display: flex; flex-direction: column; gap: 3px; }
 .strategy-card .btn { margin-top: auto; align-self: flex-start; }
+.strategy-why { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin: 8px 2px 2px; }
+.strategy-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; background: transparent; border-left: 0; border-right: 0; border-top: 0; width: 100%; color: inherit; text-align: left; }
 .setting-row:first-of-type { border-top: 1px solid rgba(255, 255, 255, 0.05); }
 .setting-copy { font-size: 12.5px; font-weight: 600; color: var(--cream); }
@@ -2533,7 +2535,7 @@ html, body { font-size: 15.5px; }
   const MJ = window.MJ;
   const root = document.getElementById('app');
   const hasPi = (typeof pi !== 'undefined' && pi && pi.state);
-  const STAT_KEYS = ['handsPlayed', 'handsWon', 'selfDraws', 'bestFan', 'drillTotal', 'drillBest', 'quizTotal', 'quizCorrect'];
+  const STAT_KEYS = ['handsPlayed', 'handsWon', 'selfDraws', 'bestFan', 'drillTotal', 'drillBest', 'quizTotal', 'quizCorrect', 'strategyTotal', 'strategyBest'];
   const LS_KEY = 'mahjong-dojo-v1';
   let localState = {};
   // Standalone hosting fallback: keep stats and settings in the browser when Pi's state bridge is absent.
@@ -2566,7 +2568,7 @@ html, body { font-size: 15.5px; }
     glossQuery: '',
     glossCat: 'all',
     strategyId: null,
-    stats: { handsPlayed: 0, handsWon: 0, selfDraws: 0, bestFan: 0, drillTotal: 0, drillBest: 0, quizTotal: 0, quizCorrect: 0 }
+    stats: { handsPlayed: 0, handsWon: 0, selfDraws: 0, bestFan: 0, drillTotal: 0, drillBest: 0, quizTotal: 0, quizCorrect: 0, strategyTotal: 0, strategyBest: 0 }
   };
 
   let G = null;
@@ -2575,7 +2577,8 @@ html, body { font-size: 15.5px; }
 
   const D = {
     discard: { current: null, next: null, answered: false, picked: null, pickedIdx: null, generating: false, preloading: false },
-    quiz: { current: null, next: null, answered: false, pickedIdx: null, generating: false, preloading: false }
+    quiz: { current: null, next: null, answered: false, pickedIdx: null, generating: false, preloading: false },
+    strategy: { current: null, next: null, answered: false, picked: null, pickedIdx: null, generating: false, preloading: false }
   };
 
   const ICON = {
@@ -2856,6 +2859,7 @@ html, body { font-size: 15.5px; }
         pi.state.change(draft => {
           draft.handsPlayed = 0; draft.handsWon = 0; draft.selfDraws = 0; draft.bestFan = 0;
           draft.drillTotal = 0; draft.drillBest = 0; draft.quizTotal = 0; draft.quizCorrect = 0;
+          draft.strategyTotal = 0; draft.strategyBest = 0;
         }).catch(() => {});
       } catch (e) { /* ignore */ }
     } else if (hasLocal) {
@@ -4046,13 +4050,24 @@ html, body { font-size: 15.5px; }
      Rendering — drills
      ============================================================ */
 
+  function currentStrategy() {
+    return STRATEGIES.find(s => s.id === S.strategyId) || STRATEGIES[0];
+  }
+  function generateFor(mode) {
+    if (mode === 'discard') return MJ.generateDiscardDrill();
+    if (mode === 'quiz') return MJ.generateWaitQuiz();
+    const d = MJ.generateStrategyDrill(currentStrategy().id, undefined, { minFan: currentMinFan() });
+    // Fall back to a plain discard drill rather than showing an empty card.
+    return d || Object.assign(MJ.generateDiscardDrill(), { strategy: null });
+  }
+
   function schedulePreload(mode) {
     const Dm = D[mode];
     if (!Dm || Dm.next || Dm.preloading) return;
     Dm.preloading = true;
     setTimeout(() => {
       let n = null;
-      try { n = mode === 'discard' ? MJ.generateDiscardDrill() : MJ.generateWaitQuiz(); } catch (e) { n = null; }
+      try { n = generateFor(mode); } catch (e) { n = null; }
       if (!Dm.next && n) Dm.next = n;
       Dm.preloading = false;
     }, 520);
@@ -4068,7 +4083,7 @@ html, body { font-size: 15.5px; }
         obj = Dm.next;
         Dm.next = null;
       } else {
-        try { obj = mode === 'discard' ? MJ.generateDiscardDrill() : MJ.generateWaitQuiz(); } catch (e) { obj = null; }
+        try { obj = generateFor(mode); } catch (e) { obj = null; }
       }
       Dm.current = obj;
       Dm.answered = false;
@@ -4101,7 +4116,7 @@ html, body { font-size: 15.5px; }
   }
 
   function drillPick(idx, tile) {
-    const Dm = D.discard;
+    const Dm = S.drillMode === 'strategy' ? D.strategy : D.discard;
     if (!Dm.current || Dm.answered) return;
     const cur = Dm.current;
     const row = cur.rows.find(r => r.tile === tile);
@@ -4110,8 +4125,8 @@ html, body { font-size: 15.5px; }
     Dm.picked = tile;
     Dm.pickedIdx = idx;
     const isOpt = cur.optimal.some(r => r.tile === tile);
-    bumpStat('drillTotal', 1);
-    if (isOpt) bumpStat('drillBest', 1);
+    bumpStat(S.drillMode === 'strategy' ? 'strategyTotal' : 'drillTotal', 1);
+    if (isOpt) bumpStat(S.drillMode === 'strategy' ? 'strategyBest' : 'drillBest', 1);
     render();
   }
 
@@ -4136,6 +4151,7 @@ html, body { font-size: 15.5px; }
     const answered = Dm.answered;
     const picked = Dm.picked;
     const pickedIdx = Dm.pickedIdx;
+    const meta = cur.strategy ? STRATEGIES.find(s => s.id === cur.strategy) : null;
     const rest = cur.hand.slice();
     const di = rest.lastIndexOf(cur.drawnTile);
     if (di >= 0) rest.splice(di, 1);
@@ -4166,13 +4182,13 @@ html, body { font-size: 15.5px; }
     });
 
     let html = '<div class="drill-inner">' +
-      '<div class="drill-prompt"><span class="prompt-badge">Discard drill</span><span>You drew ' + inlineTile(cur.drawnTile) + ' — what do you discard?</span></div>' +
+      '<div class="drill-prompt"><span class="prompt-badge">' + (meta ? 'Strategy · ' + meta.zh : 'Discard drill') + '</span><span>You drew ' + inlineTile(cur.drawnTile) + ' — what do you discard?</span></div>' +
       '<div class="drill-tray' + (answered ? ' disabled' : '') + '">' + tray + '</div>' +
       '<div class="tray-caption">13 tiles in hand + the tile you just drew</div>';
 
     if (!answered) {
       html += '<div class="tray-legend"><span class="legend-item"><span class="legend-swatch gold"></span>Best discard</span><span class="legend-item"><span class="legend-swatch jade"></span>Optimal pick</span><span class="legend-item"><span class="legend-swatch red"></span>Your pick if off</span></div>';
-      html += '<div class="drill-actions"><div class="drill-tip">Count 向聽 (xiàng tīng) first, then break ties by 進張 (jìn zhāng). Click any tile in the tray.</div></div>';
+      html += '<div class="drill-actions"><div class="drill-tip">' + (meta ? '<b>' + meta.zh + '</b> · ' + meta.tip : 'Count 向聽 (xiàng tīng) first, then break ties by 進張 (jìn zhāng). Click any tile in the tray.') + '</div></div>';
       html += '</div>';
       return html;
     }
@@ -4232,6 +4248,7 @@ html, body { font-size: 15.5px; }
 
     html += '<div class="reveal">' +
       '<div class="verdict ' + vClass + '"><div class="verdict-icon">' + vIcon + '</div><div><div class="verdict-title">' + vTitle + '</div><div class="verdict-sub">' + vSub + '</div></div></div>' +
+      (meta ? '<div class="strategy-why"><b>' + meta.zh + ' · ' + meta.en + '</b> — ' + meta.after + '</div>' : '') +
       '<div class="analysis-wrap">' +
         '<div class="analysis-card"><div class="ac-title">Discard ranking <span>more 進張 = faster hand</span></div>' + rowsHTML + '</div>' +
         '<div class="analysis-card waits-card"><div class="ac-title">Best waits <span>after discarding ' + bestLabel + '</span></div>' + waitsHTML + '<div class="wait-copy">' + waitCopy + '</div>' +
@@ -4296,23 +4313,31 @@ html, body { font-size: 15.5px; }
     const mode = S.drillMode, Dm = D[mode];
     const dAcc = pct(S.stats.drillBest, S.stats.drillTotal);
     const qAcc = pct(S.stats.quizCorrect, S.stats.quizTotal);
-    const card = !Dm.current ? renderDealing() : (mode === 'discard' ? renderDiscardCard(Dm) : renderQuizCard(Dm));
+    const sAcc = pct(S.stats.strategyBest, S.stats.strategyTotal);
+    const card = !Dm.current ? renderDealing() : (mode === 'quiz' ? renderQuizCard(Dm) : renderDiscardCard(Dm));
     return '<section class="view drills-view">' +
       '<div class="page-head">' +
         '<div>' +
           '<div class="eyebrow">PRACTICE LAB · 練習</div>' +
           '<h1>Read the hand. <em>Find the best tile.</em></h1>' +
-          '<p class="lede">Two fast drills for the decisions that matter most: which tile to let go, and which tiles your hand is actually waiting for. Every answer is checked by the same solver that powers the table.</p>' +
+          '<p class="lede">Three drills for the decisions that matter most: which tile to let go, which tiles your hand is actually waiting for, and when to trade speed for value. Every answer is checked by the same solver that powers the table.</p>' +
         '</div>' +
         '<div class="drill-stats">' +
           '<div class="stat-card gold"><div class="sc-label">Discard accuracy</div><div class="sc-val">' + (dAcc === null ? '—' : dAcc + '<small>%</small>') + '</div><div class="sc-label" style="margin-top:4px">' + S.stats.drillBest + ' / ' + S.stats.drillTotal + ' optimal</div></div>' +
           '<div class="stat-card"><div class="sc-label">Wait quiz</div><div class="sc-val">' + (qAcc === null ? '—' : qAcc + '<small>%</small>') + '</div><div class="sc-label" style="margin-top:4px">' + S.stats.quizCorrect + ' / ' + S.stats.quizTotal + ' correct</div></div>' +
+          '<div class="stat-card"><div class="sc-label">Strategy</div><div class="sc-val">' + (sAcc === null ? '—' : sAcc + '<small>%</small>') + '</div><div class="sc-label" style="margin-top:4px">' + S.stats.strategyBest + ' / ' + S.stats.strategyTotal + ' optimal</div></div>' +
         '</div>' +
       '</div>' +
       '<div class="drill-subnav">' +
         '<button class="subtab ' + (mode === 'discard' ? 'active' : '') + '" data-action="drill-mode" data-mode="discard">Discard drill <span class="sub-zh">打牌</span></button>' +
         '<button class="subtab ' + (mode === 'quiz' ? 'active' : '') + '" data-action="drill-mode" data-mode="quiz">Wait quiz <span class="sub-zh">聽牌</span></button>' +
+        '<button class="subtab ' + (mode === 'strategy' ? 'active' : '') + '" data-action="drill-mode" data-mode="strategy">Strategy drill <span class="sub-zh">策略</span></button>' +
       '</div>' +
+      (mode === 'strategy'
+        ? '<div class="strategy-pills">' + STRATEGIES.map(s =>
+            '<button class="gloss-cat' + (currentStrategy().id === s.id ? ' active' : '') + '" data-action="strategy-pick" data-strategy="' + s.id + '">' + s.zh + ' · ' + s.en + '</button>'
+          ).join('') + '</div>'
+        : '') +
       '<div class="drill-card">' + card + '</div>' +
     '</section>';
   }
@@ -4351,6 +4376,23 @@ html, body { font-size: 15.5px; }
         break;
       case 'drill-mode':
         S.drillMode = ds.mode;
+        render();
+        break;
+      case 'strategy-pick':
+        S.strategyId = ds.strategy;
+        D.strategy.current = null;
+        D.strategy.next = null;
+        D.strategy.answered = false;
+        render();
+        break;
+      case 'practice-strategy':
+        S.strategyId = ds.strategy;
+        S.drillMode = 'strategy';
+        S.mode = 'drills';
+        S.showSettings = false;
+        D.strategy.current = null;
+        D.strategy.next = null;
+        D.strategy.answered = false;
         render();
         break;
       case 'gloss-cat':
