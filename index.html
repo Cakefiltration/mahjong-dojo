@@ -2480,13 +2480,13 @@ html, body { font-size: 15.5px; }
   function shPhrase(row) {
     const n = row && row.shanten !== undefined ? row.shanten : row;
     if (n === -1) return 'a winning hand';
-    if (n === 0) return 'tenpai';
-    return n + '-shanten';
+    if (n === 0) return '聽牌';
+    return '向聽 ' + n;
   }
   function shShort(n) {
-    if (n < 0) return 'win';
-    if (n === 0) return 'tenpai';
-    return n + '-shanten';
+    if (n < 0) return '和牌';
+    if (n === 0) return '聽牌';
+    return '向聽 ' + n;
   }
 
   /* ============================================================
@@ -3191,9 +3191,9 @@ html, body { font-size: 15.5px; }
     if (G.phase === 'claim') {
       const a = MJ.analyze13(P.hand, open, vis);
       if (a.shanten === 0 && a.improve.length) {
-        return { text: 'While you decide: tenpai, waiting on <b>' + a.improve.map(MJ.tileLabel).join('、') + '</b> (' + a.ukeire + ' unseen).' };
+        return { text: 'While you decide: 聽牌 (tīng pái), waiting on <b>' + a.improve.map(MJ.tileLabel).join('、') + '</b> (' + a.ukeire + ' 進張).' };
       }
-      return { text: 'While you decide: <b>' + shShort(a.shanten) + '</b> · ' + a.ukeire + ' tiles improve.' };
+      return { text: 'While you decide: <b>' + shShort(a.shanten) + ' (xiàng tīng)</b> · 進張 <b>' + a.ukeire + '</b>.' };
     }
     if (G.phase === 'user_discard') {
       if (G.canSelfWin) {
@@ -3208,16 +3208,16 @@ html, body { font-size: 15.5px; }
       const bestUk = Math.max.apply(null, sameSh.map(r => r.ukeire));
       if (bestSh === 0) {
         const waits = top.improve.map(MJ.tileLabel).join('、');
-        return { text: 'Best shape: <b>tenpai</b> after a discard · <b>' + bestUk + '</b> useful tiles (' + waits + ')', rows, bestSh, bestUk };
+        return { text: 'Best shape: <b>聽牌 (tīng pái)</b> after a discard · <b>' + bestUk + '</b> 進張 (jìn zhāng) (' + waits + ')', rows, bestSh, bestUk };
       }
-      return { text: 'Best shape: <b>' + bestSh + '-shanten</b> after a discard · up to <b>' + bestUk + '</b> tiles improve', rows, bestSh, bestUk };
+      return { text: 'Best shape: <b>向聽 ' + bestSh + ' (xiàng tīng)</b> after a discard · up to <b>' + bestUk + '</b> 進張 (jìn zhāng)', rows, bestSh, bestUk };
     }
     // opponent's turn — look at the user's current 13-tile shape
     const a = MJ.analyze13(P.hand, open, vis);
     if (a.shanten === 0) {
-      return { text: 'Tenpai · waiting on <b>' + a.improve.map(MJ.tileLabel).join('、') + '</b> · <b>' + a.ukeire + '</b> unseen' };
+      return { text: '聽牌 (tīng pái) · waiting on <b>' + a.improve.map(MJ.tileLabel).join('、') + '</b> · <b>' + a.ukeire + '</b> unseen' };
     }
-    return { text: '<b>' + a.shanten + '-shanten</b> · <b>' + a.ukeire + '</b> tiles improve your hand' };
+    return { text: '<b>向聽 ' + a.shanten + ' (xiàng tīng)</b> · <b>' + a.ukeire + '</b> 進張 (jìn zhāng)' };
   }
 
   function showHint() {
@@ -3665,7 +3665,7 @@ html, body { font-size: 15.5px; }
       const best = h.rows[0];
       const optLabels = h.optimalTiles.map(MJ.tileLabel);
       const waits = best.improve.map(MJ.tileLabel).join('、');
-      text = 'Hint: discard ' + optLabels.map(x => '<b>' + x + '</b>').join(' or ') + ' → ' + (best.shanten === 0 ? 'tenpai' : best.shanten + '-shanten') + ', <b>' + h.maxUk + '</b> useful tiles' + (waits ? ' (' + waits + ')' : '') + '.';
+      text = 'Hint: discard ' + optLabels.map(x => '<b>' + x + '</b>').join(' or ') + ' → ' + (best.shanten === 0 ? '聽牌 (tīng pái)' : '向聽 ' + best.shanten + ' (xiàng tīng)') + ', <b>' + h.maxUk + '</b> 進張 (jìn zhāng)' + (waits ? ' (' + waits + ')' : '') + '.';
     } else if (G.phase === 'user_discard' && !(summary.win)) {
       showHintBtn = true;
     }
