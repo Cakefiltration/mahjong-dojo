@@ -3,7 +3,7 @@
 **Live:** https://mahjong-dojo-two.vercel.app  
 **Source:** https://github.com/Cakefiltration/mahjong-dojo
 
-A self-contained practice site for Hong Kong mahjong: full four-player hands against three AI opponents, discard drills, wait quizzes, a fan guide, and live coach hints.
+A self-contained practice site for Hong Kong mahjong: full four-player hands against three AI opponents, discard drills, wait quizzes, a strategy-drill mode, a searchable Chinese term library, a fan guide, and live coach hints.
 
 **Everything is in `index.html`** — HTML, CSS, JavaScript, SVG tiles, and the favicon are inline. There is no build step, no framework, no backend, and no external asset requests.
 
@@ -18,6 +18,21 @@ python3 -m http.server 8080
 ```
 
 Or just double-click `index.html`.
+
+## Dev checks
+
+One command validates the whole site:
+
+```bash
+node tools/check-dojo.mjs
+```
+
+It exits 0 only when all four invariants hold:
+
+- **Jargon gate** — no user-visible string still says the Japanese-derived `shanten`, `tenpai` or `ukeire`.
+- **Glossary coverage** — every CJK token in `index.html` is covered by `GLOSSARY`, `FAN_GUIDE`, or the numeral allowlist.
+- **Pinyin presence** — every glossary and fan entry has a non-empty tone-marked `py`.
+- **Generator sanity** — the discard, wait-quiz and four strategy-drill generators produce valid drills within time limits.
 
 ## Hosting it online
 
@@ -104,6 +119,14 @@ From Pi Roam, rebuild/copy the latest `index.html` into this folder, then redepl
 - Vercel: `vercel --prod` (already linked; the live alias updates automatically)
 - Cloudflare Pages: drag the folder again, or `npx wrangler pages deploy . --project-name mahjong-dojo`
 - GitHub Pages: `git add -A && git commit -m "Update" && git push`
+
+## Terminology
+
+The visible copy uses Traditional Chinese terms with tone-marked Hanyu Pinyin beside them, for example `向聽 (xiàng tīng)`. The four core terms are 向聽 / 聽牌 / 進張 / 和牌.
+
+- The searchable term library lives in the `GLOSSARY` array in `index.html` (Chinese, pinyin, English, category, definition, see-also).
+- Fan-pattern readings live in the `py` field of each `FAN_GUIDE` entry; the result card looks them up through the `FAN_PY` map.
+- Any new Chinese copy needs a matching glossary entry — `node tools/check-dojo.mjs` fails otherwise.
 
 ## Notes
 
