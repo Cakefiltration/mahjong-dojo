@@ -60,5 +60,20 @@ for (let i = 0; i < 20; i++) {
 if (okDrill < 18) fail('generateDiscardDrill returned null too often: ' + okDrill + '/20');
 if (okQuiz < 18) fail('generateWaitQuiz returned null too often: ' + okQuiz + '/20');
 
+// 3. Glossary/fan data integrity: 50 glossary entries, 32 fan patterns, and every
+//    entry carries a non-empty tone-marked pinyin.
+const glossCount = (appSrc.match(/\{\s*zh:\s*'([^']+)'/g) || []).length;
+const fanCount = (appSrc.match(/\{\s*fan:\s*'[^']+',\s*zh:\s*'([^']+)'/g) || []).length;
+if (glossCount !== 50) fail('GLOSSARY should have 50 entries, found ' + glossCount);
+if (fanCount !== 32) fail('FAN_GUIDE should have 32 entries, found ' + fanCount);
+for (const m of appSrc.matchAll(/\{[^{}]*\}/g)) {
+  const block = m[0];
+  const zh = block.match(/zh:\s*'([^']*)'/);
+  if (!zh) continue;
+  const py = block.match(/\bpy:\s*'([^']*)'/);
+  if (!py) fail('entry missing py field: ' + zh[1]);
+  else if (!py[1].trim()) fail('entry has empty py: ' + zh[1]);
+}
+
 if (failures) process.exit(1);
 console.log('OK — jargon gate clean; discard drills ' + okDrill + '/20; wait quizzes ' + okQuiz + '/20');
