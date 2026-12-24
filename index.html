@@ -3344,15 +3344,11 @@ html, body { font-size: 15.5px; }
         '</div>' +
         '<div class="guide-side">' +
           '<div class="guide-card">' +
-            '<h2>How to think at the table</h2>' +
-            '<ol class="strategy-list">' +
-              '<li><b>Count shanten first.</b> It is the minimum number of tile swaps to reach tenpai. Tenpai is 0; a complete hand is −1.</li>' +
-              '<li><b>Break ties with ukeire.</b> Ukeire counts the unseen copies of tiles that improve your hand. More outs usually means a faster win.</li>' +
-              '<li><b>Protect tenpai.</b> Do not break a ready hand for a prettier shape unless the extra fan is what gets you over the minimum.</li>' +
-              '<li><b>Plan value early.</b> Dragon pungs, seat/round wind pungs, Half Flush (3), All Pungs (3) and Pure Straight (6) are the everyday ways to qualify.</li>' +
-              '<li><b>Call with a reason.</b> Claiming a tile opens your hand and gives up Concealed Hand (1 fan). Pong a dragon or claim a chow that clearly speeds you up — not just because you can.</li>' +
-              '<li><b>Remember the minimum.</b> A complete shape with only 2 fan cannot be declared under the 3-fan rule. Keep a value route in mind from the opening discard.</li>' +
-            '</ol>' +
+            '<h2>Two more habits</h2>' +
+            '<ul class="house-list">' +
+              '<li><b>Call with a reason.</b> Claiming a tile opens your hand and gives up 門前清 (mén qián qīng), 1 番 (fān). 碰 (pèng) a dragon or 吃 (chī) into a clear speed-up — not just because you can.</li>' +
+              '<li><b>Remember the minimum.</b> A complete shape with 2 番 cannot be declared under the 3-fan rule. Keep a value route in mind from the opening discard.</li>' +
+            '</ul>' +
           '</div>' +
           '<div class="guide-card">' +
             '<h2>Table rules</h2>' +
@@ -3828,7 +3824,7 @@ html, body { font-size: 15.5px; }
 
     if (!answered) {
       html += '<div class="tray-legend"><span class="legend-item"><span class="legend-swatch gold"></span>Best discard</span><span class="legend-item"><span class="legend-swatch jade"></span>Optimal pick</span><span class="legend-item"><span class="legend-swatch red"></span>Your pick if off</span></div>';
-      html += '<div class="drill-actions"><div class="drill-tip">Count shanten first, then break ties by useful tiles (ukeire). Click any tile in the tray.</div></div>';
+      html += '<div class="drill-actions"><div class="drill-tip">Count 向聽 (xiàng tīng) first, then break ties by 進張 (jìn zhāng). Click any tile in the tray.</div></div>';
       html += '</div>';
       return html;
     }
@@ -3842,23 +3838,23 @@ html, body { font-size: 15.5px; }
       vClass = 'good'; vIcon = ICON.check; vTitle = 'Optimal discard';
       vSub = 'Discarding <b>' + pickedLabel + '</b> leaves you <b>' + shPhrase(pickedRow) + '</b>' +
         (pickedRow.shanten === 0 && pickedRow.improve.length ? ' and waiting on <b>' + pickedRow.improve.map(MJ.tileLabel).join('、') + '</b>' : '') +
-        ' — <b>' + pickedRow.ukeire + '</b> useful tiles.';
+        ' — <b>' + pickedRow.ukeire + '</b> 進張.';
       if (cur.optimal.length > 1) {
         const others = cur.optimal.filter(r => r.tile !== picked).map(r => '<b>' + MJ.tileLabel(r.tile) + '</b>').join('、');
         vSub += ' Also optimal: ' + others + '.';
       }
     } else if (sameSh) {
-      vClass = 'ok'; vIcon = ICON.arrow; vTitle = 'Close — same speed, fewer outs';
-      vSub = '<b>' + pickedLabel + '</b> keeps you <b>' + shPhrase(pickedRow) + '</b>, but only <b>' + pickedRow.ukeire + '</b> useful tiles. <b>' + bestLabel + '</b> gives <b>' + cur.bestUk + '</b>.';
+      vClass = 'ok'; vIcon = ICON.arrow; vTitle = 'Close — same 向聽, fewer 進張';
+      vSub = '<b>' + pickedLabel + '</b> keeps you <b>' + shPhrase(pickedRow) + '</b>, but only <b>' + pickedRow.ukeire + '</b> 進張. <b>' + bestLabel + '</b> gives <b>' + cur.bestUk + '</b>.';
     } else {
       vClass = 'bad'; vIcon = ICON.x; vTitle = 'Not quite — this slows your hand';
-      vSub = '<b>' + pickedLabel + '</b> leaves you <b>' + shPhrase(pickedRow) + '</b>. <b>' + bestLabel + '</b> keeps you <b>' + shPhrase(bestRow) + '</b> with <b>' + cur.bestUk + '</b> useful tiles.';
+      vSub = '<b>' + pickedLabel + '</b> leaves you <b>' + shPhrase(pickedRow) + '</b>. <b>' + bestLabel + '</b> keeps you <b>' + shPhrase(bestRow) + '</b> with <b>' + cur.bestUk + '</b> 進張.';
     }
 
     // analysis rows: top 5 plus the user's pick if it is further down
     const showRows = cur.rows.slice(0, 5);
     if (!showRows.some(r => r.tile === picked)) showRows.push(pickedRow);
-    let rowsHTML = '<div class="arow head"><span></span><span>Discard</span><span>Shape</span><span>Useful tiles</span><span></span></div>';
+    let rowsHTML = '<div class="arow head"><span></span><span>Discard</span><span title="xiàng tīng — distance from ready">向聽</span><span title="jìn zhāng — effective tiles">進張</span><span></span></div>';
     for (const r of showRows) {
       const isBest = r.shanten === cur.minSh && r.ukeire === cur.bestUk;
       const isMine = r.tile === picked;
@@ -3869,7 +3865,7 @@ html, body { font-size: 15.5px; }
       rowsHTML += '<div class="arow' + (isBest ? ' best' : '') + (isMine ? ' mine' : '') + '">' +
         tileHTML(r.tile, { cls: 'mini', tileAttr: false, title: MJ.tileLabel(r.tile) }) +
         '<span class="arow-name">' + MJ.tileLabel(r.tile) + (isMine ? '<em>your pick</em>' : '') + '</span>' +
-        '<span class="arow-sh">' + shShort(r.shanten) + '</span>' +
+        '<span class="arow-sh" title="' + (+r.shanten < 0 ? 'hé pái — complete hand' : r.shanten === 0 ? 'tīng pái — ready hand' : 'xiàng tīng ' + r.shanten + ' — ' + r.shanten + ' from ready') + '">' + shShort(r.shanten) + '</span>' +
         bar +
         '<span class="arow-num">' + (sameSpeed ? r.ukeire : '—') + '</span>' +
       '</div>';
@@ -3889,11 +3885,11 @@ html, body { font-size: 15.5px; }
     html += '<div class="reveal">' +
       '<div class="verdict ' + vClass + '"><div class="verdict-icon">' + vIcon + '</div><div><div class="verdict-title">' + vTitle + '</div><div class="verdict-sub">' + vSub + '</div></div></div>' +
       '<div class="analysis-wrap">' +
-        '<div class="analysis-card"><div class="ac-title">Discard ranking <span>more useful tiles = faster hand</span></div>' + rowsHTML + '</div>' +
+        '<div class="analysis-card"><div class="ac-title">Discard ranking <span>more 進張 = faster hand</span></div>' + rowsHTML + '</div>' +
         '<div class="analysis-card waits-card"><div class="ac-title">Best waits <span>after discarding ' + bestLabel + '</span></div>' + waitsHTML + '<div class="wait-copy">' + waitCopy + '</div>' +
-          '<div class="wait-copy" style="opacity:.8">Shanten measures distance from tenpai; ukeire counts the unseen copies that get you closer.</div></div>' +
+          '<div class="wait-copy" style="opacity:.8">向聽 (xiàng tīng) measures distance from 聽牌 (tīng pái); 進張 (jìn zhāng) counts the unseen copies that get you closer.</div></div>' +
       '</div>' +
-      '<div class="drill-actions"><div class="drill-tip">Want more? Try to name the best discard before clicking — then check whether your pick keeps the same shanten.</div>' +
+      '<div class="drill-actions"><div class="drill-tip">Want more? Try to name the best discard before clicking — then check whether your pick keeps the same 向聽.</div>' +
         '<button class="btn primary" data-action="next-drill">Next hand ' + ICON.arrow + ' <span class="key-hint">N</span></button></div>' +
     '</div></div>';
     return html;
