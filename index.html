@@ -989,6 +989,26 @@ button.tile:disabled { cursor: default; }
 .house-list { margin: 8px 0 0; padding: 0 0 0 16px; color: var(--muted); font-size: 11.5px; line-height: 1.65; }
 .house-list li::marker { color: var(--gold); }
 .guide-side { display: flex; flex-direction: column; gap: 16px; }
+
+/* ---------------- Glossary ---------------- */
+.gloss-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.gloss-search { flex: 1 1 260px; min-width: 0; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line2); border-radius: 999px; padding: 10px 16px; color: var(--cream); font-size: 13.5px; font-family: inherit; }
+.gloss-search:focus { outline: none; border-color: rgba(232, 195, 122, 0.55); box-shadow: 0 0 0 3px rgba(232, 195, 122, 0.12); }
+.gloss-search::placeholder { color: var(--dim); }
+.gloss-cats { display: flex; flex-wrap: wrap; gap: 4px; }
+.gloss-cat { border: 1px solid var(--line2); background: rgba(0, 0, 0, 0.22); color: var(--muted); border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 650; cursor: pointer; }
+.gloss-cat:hover { color: var(--cream); }
+.gloss-cat.active { color: #1b160c; background: linear-gradient(160deg, #ffe5ac, #d6a553); border-color: transparent; }
+.gloss-group { margin-bottom: 16px; }
+.gloss-entry { display: grid; grid-template-columns: minmax(56px, auto) minmax(0, 1fr); gap: 4px 14px; align-items: baseline; padding: 9px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.045); }
+.gl-zh { font-family: var(--zh); font-size: 22px; font-weight: 700; color: var(--cream); white-space: nowrap; }
+.gl-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.gl-py { font-size: 11.5px; color: var(--gold); font-style: italic; }
+.gl-en { font-size: 12.5px; color: var(--cream); font-weight: 600; }
+.gl-def { font-size: 12px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+.gl-see { font-size: 11px; color: var(--dim); margin-top: 4px; }
+.gl-link { border: 0; background: transparent; padding: 0; color: var(--gold); font: inherit; cursor: pointer; text-decoration: underline dotted rgba(232, 195, 122, 0.5); }
+.gloss-empty { padding: 18px 4px; color: var(--muted); font-size: 13px; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; background: transparent; border-left: 0; border-right: 0; border-top: 0; width: 100%; color: inherit; text-align: left; }
 .setting-row:first-of-type { border-top: 1px solid rgba(255, 255, 255, 0.05); }
 .setting-copy { font-size: 12.5px; font-weight: 600; color: var(--cream); }
@@ -2432,6 +2452,9 @@ html, body { font-size: 15.5px; }
     coach: true,
     minFanOn: true,
     showSettings: false,
+    glossQuery: '',
+    glossCat: 'all',
+    strategyId: null,
     stats: { handsPlayed: 0, handsWon: 0, selfDraws: 0, bestFan: 0, drillTotal: 0, drillBest: 0, quizTotal: 0, quizCorrect: 0 }
   };
 
@@ -3249,7 +3272,7 @@ html, body { font-size: 15.5px; }
         '<div class="brand-mark"><span>中</span></div>' +
         '<div><div class="brand-name">Mahjong Dojo</div><div class="brand-sub">Hong Kong Old Style · 香港麻雀</div></div>' +
       '</div>' +
-      '<nav class="tabs" aria-label="Sections">' + tab('play', 'Play', '實戰') + tab('drills', 'Drills', '練習') + tab('guide', 'Fan guide', '番數') + '</nav>' +
+      '<nav class="tabs" aria-label="Sections">' + tab('play', 'Play', '實戰') + tab('drills', 'Drills', '練習') + tab('guide', 'Guide', '指南') + tab('glossary', 'Terms', '術語') + '</nav>' +
       '<div class="top-right">' +
         '<div class="stat-pill" title="Hands you have won"><b>' + st.handsWon + '</b> wins</div>' +
         '<div class="stat-pill gold" title="Your best hand so far"><b>' + st.bestFan + '</b> fan best</div>' +
@@ -3370,6 +3393,86 @@ html, body { font-size: 15.5px; }
     { zh: '術語', py: 'shù yǔ', en: 'Terminology', cat: 'site', def: 'Tab label: this library.' },
     { zh: '策略', py: 'cè lüè', en: 'Strategy', cat: 'site', def: 'Tab label: the strategy cards and strategy drills.' }
   ];
+
+  const GLOSS_CATS = [
+    { id: 'all', label: 'All' },
+    { id: 'tiles', label: 'Tiles' },
+    { id: 'calls', label: 'Calls' },
+    { id: 'hand', label: 'Hand state' },
+    { id: 'score', label: 'Scoring' },
+    { id: 'fan', label: 'Fan patterns' },
+    { id: 'site', label: 'Site labels' }
+  ];
+
+  function normTerm(s) {
+    return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function allGlossEntries() {
+    const fan = FAN_GUIDE.map(x => ({ zh: x.zh, py: x.py, en: x.en, cat: 'fan', def: x.note, fan: x.fan }));
+    return GLOSSARY.concat(fan);
+  }
+
+  function glossaryMatches() {
+    const q = normTerm(S.glossQuery).trim();
+    const qCompact = q.replace(/\s+/g, '');
+    return allGlossEntries().filter(e => {
+      if (S.glossCat !== 'all' && e.cat !== S.glossCat) return false;
+      if (!q) return true;
+      const pyNorm = normTerm(e.py);
+      return normTerm(e.zh).includes(q) || pyNorm.includes(q) || pyNorm.replace(/\s+/g, '').includes(qCompact) || normTerm(e.en).includes(q) || normTerm(e.def).includes(q);
+    });
+  }
+
+  function glossaryResultsHTML() {
+    const hits = glossaryMatches();
+    if (!hits.length) {
+      return '<div class="gloss-empty">No term matches “' + esc(S.glossQuery) + '”. Try fewer characters, a pinyin spelling, or the English word.</div>';
+    }
+    let html = '';
+    for (const c of GLOSS_CATS) {
+      if (c.id === 'all') continue;
+      const items = hits.filter(e => e.cat === c.id);
+      if (!items.length) continue;
+      html += '<div class="gloss-group"><div class="fan-group-title">' + c.label + '</div>';
+      for (const e of items) {
+        const see = (e.see || []).map(t => '<button class="gl-link" data-action="lookup" data-term="' + esc(t) + '">' + esc(t) + '</button>').join(' · ');
+        html += '<div class="gloss-entry">' +
+          '<div class="gl-zh">' + esc(e.zh) + '</div>' +
+          '<div class="gl-body">' +
+            '<div class="gl-top"><span class="gl-py">' + esc(e.py) + '</span><span class="gl-en">' + esc(e.en) + '</span></div>' +
+            '<div class="gl-def">' + esc(e.def) + '</div>' +
+            (see ? '<div class="gl-see">See also: ' + see + '</div>' : '') +
+          '</div>' +
+        '</div>';
+      }
+      html += '</div>';
+    }
+    return html;
+  }
+
+  function renderGlossary() {
+    const chips = GLOSS_CATS.map(c =>
+      '<button class="gloss-cat' + (S.glossCat === c.id ? ' active' : '') + '" data-action="gloss-cat" data-cat="' + c.id + '">' + c.label + '</button>'
+    ).join('');
+    return '<section class="view glossary-view">' +
+      '<div class="page-head"><div>' +
+        '<div class="eyebrow">TERM LIBRARY · 術語</div>' +
+        '<h1>Every Chinese term.<br><em>In plain English.</em></h1>' +
+        '<p class="lede">Type a character, its pinyin, or the English word: 碰, peng, or pong. Every Chinese term that appears on this site is listed here. Tap any Chinese term in the Fan reference or a result card to jump straight to it.</p>' +
+      '</div></div>' +
+      '<div class="gloss-bar">' +
+        '<input id="gloss-search" class="gloss-search" type="search" value="' + esc(S.glossQuery) + '" placeholder="Search 碰 · peng · pong · xiangting" autocomplete="off" spellcheck="false" aria-label="Search terms">' +
+        '<div class="gloss-cats">' + chips + '</div>' +
+      '</div>' +
+      '<div id="gloss-results">' + glossaryResultsHTML() + '</div>' +
+    '</section>';
+  }
+
+  function updateGlossaryList() {
+    const box = document.getElementById('gloss-results');
+    if (box) box.innerHTML = glossaryResultsHTML();
+  }
 
   function renderGuide() {
     const groups = [
@@ -4044,6 +4147,7 @@ html, body { font-size: 15.5px; }
     let body;
     if (S.mode === 'play') body = renderPlay();
     else if (S.mode === 'drills') body = renderDrills();
+    else if (S.mode === 'glossary') body = renderGlossary();
     else body = renderGuide();
     const html = renderHeader() + '<main>' + body + '</main>';
     if (html === lastHTML) return;
