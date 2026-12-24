@@ -64,7 +64,7 @@ if (okQuiz < 18) fail('generateWaitQuiz returned null too often: ' + okQuiz + '/
 //    entry carries a non-empty tone-marked pinyin.
 const glossCount = (appSrc.match(/\{\s*zh:\s*'([^']+)'/g) || []).length;
 const fanCount = (appSrc.match(/\{\s*fan:\s*'[^']+',\s*zh:\s*'([^']+)'/g) || []).length;
-if (glossCount !== 50) fail('GLOSSARY should have 50 entries, found ' + glossCount);
+if (glossCount !== 58) fail('GLOSSARY should have 58 entries, found ' + glossCount);
 if (fanCount !== 32) fail('FAN_GUIDE should have 32 entries, found ' + fanCount);
 for (const m of appSrc.matchAll(/\{[^{}]*\}/g)) {
   const block = m[0];
@@ -74,6 +74,28 @@ for (const m of appSrc.matchAll(/\{[^{}]*\}/g)) {
   if (!py) fail('entry missing py field: ' + zh[1]);
   else if (!py[1].trim()) fail('entry has empty py: ' + zh[1]);
 }
+
+// 4. Every CJK token in the file is covered by GLOSSARY, FAN_GUIDE, or an allowlist.
+const entries = new Set();
+for (const m of appSrc.matchAll(/\{[^{}]*\}/g)) {
+  const zh = m[0].match(/zh:\s*'([^']+)'/);
+  if (zh) entries.add(zh[1]);
+}
+const ALLOW = new Set('一二三四五六七八九流'.split(''));
+function covered(token) {
+  if (ALLOW.has(token) || entries.has(token)) return true;
+  const dp = new Array(token.length + 1).fill(false);
+  dp[0] = true;
+  for (let i = 1; i <= token.length; i++) {
+    for (let j = 0; j < i; j++) {
+      if (dp[j] && entries.has(token.slice(j, i))) { dp[i] = true; break; }
+    }
+  }
+  return dp[token.length];
+}
+const tokens = new Set(html.match(/[\u3400-\u9fff]+/g) || []);
+for (const t of tokens) if (!covered(t)) fail('CJK token not in glossary: ' + t);
+console.log('glossary entries: ' + entries.size + ', CJK tokens: ' + tokens.size);
 
 if (failures) process.exit(1);
 console.log('OK — jargon gate clean; discard drills ' + okDrill + '/20; wait quizzes ' + okQuiz + '/20');
