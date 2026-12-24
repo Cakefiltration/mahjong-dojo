@@ -1012,6 +1012,15 @@ button.tile:disabled { cursor: default; }
 .fr-zh[data-action], .fan-zh[data-action] { cursor: pointer; text-decoration: underline dotted rgba(232, 195, 122, 0.4); text-underline-offset: 3px; }
 .fr-zh .fr-py { display: block; font-family: var(--serif); font-size: 10px; font-style: italic; font-weight: 400; color: var(--gold); opacity: 0.75; margin-top: 1px; letter-spacing: 0.02em; }
 .fan-zh .fan-py { display: block; font-family: var(--serif); font-size: 10.5px; font-style: italic; font-weight: 400; color: var(--gold); opacity: 0.8; }
+.strategy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.strategy-card { border: 1px solid var(--line2); border-radius: 14px; padding: 12px 13px; background: rgba(0, 0, 0, 0.16); display: flex; flex-direction: column; gap: 6px; }
+.sc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.sc-zh { font-family: var(--zh); font-size: 18px; font-weight: 700; color: var(--cream); }
+.sc-py { font-size: 11px; color: var(--gold); font-style: italic; }
+.sc-en { font-size: 12.5px; font-weight: 650; color: var(--cream); }
+.sc-what { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.sc-how { margin: 0; padding-left: 16px; font-size: 11.5px; color: var(--dim); line-height: 1.45; display: flex; flex-direction: column; gap: 3px; }
+.strategy-card .btn { margin-top: auto; align-self: flex-start; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; background: transparent; border-left: 0; border-right: 0; border-top: 0; width: 100%; color: inherit; text-align: left; }
 .setting-row:first-of-type { border-top: 1px solid rgba(255, 255, 255, 0.05); }
 .setting-copy { font-size: 12.5px; font-weight: 600; color: var(--cream); }
@@ -3402,6 +3411,53 @@ html, body { font-size: 15.5px; }
     { zh: '策略', py: 'cè lüè', en: 'Strategy', cat: 'site', def: 'Tab label: the strategy cards and strategy drills.' }
   ];
 
+  const STRATEGIES = [
+    {
+      id: 'shanten-first', zh: '向聽優先', py: 'xiàng tīng yōu xiān', en: 'Shape before pairs',
+      what: 'A pair or triplet you are holding is not always worth keeping. If releasing one lowers 向聽, release it.',
+      how: [
+        'Read 向聽 for every discard before you look at what the tile "does" for you.',
+        'A pair earns its place only as the 雀頭 (què tóu) or as a 碰 target. A third pair at 2 向聽 is usually dead weight.',
+        'Keep the discard that lowers 向聽 even when the tile looks harmless on its own.'
+      ],
+      tip: '向聽優先 drill: one discard lowers 向聽, and it is not the tile that looks safest to keep.',
+      after: 'The optimal discard breaks a pair or triplet. Keeping it would leave you one 向聽 step further from 聽牌.'
+    },
+    {
+      id: 'ukeire-tiebreak', zh: '進張決勝', py: 'jìn zhāng jué shèng', en: 'Same 向聽? Pick the most 進張',
+      what: 'Two discards that leave you at the same 向聽 are not equal. Count the unseen tiles that improve each one.',
+      how: [
+        'Only compare 進張 when 向聽 is tied. A worse 向聽 is never worth more 進張.',
+        'Count copies, not tile types: four copies minus what you see in your hand and at the table.',
+        'A 兩面聽 (liǎng miàn tīng) 搭子 usually has twice the 進張 of a 嵌張 (qiàn zhāng) 搭子.'
+      ],
+      tip: '進張決勝 drill: two discards keep the same 向聽. Find the one with more 進張.',
+      after: 'Same 向聽, different 進張: the optimal discard leaves more unseen tiles that improve the hand.'
+    },
+    {
+      id: 'two-sided', zh: '兩面聽', py: 'liǎng miàn tīng', en: 'Prefer a two-sided wait',
+      what: 'Once you are 聽牌, the shape of the wait decides how often the win arrives. A two-sided wait takes two tile types; an edge or closed wait takes one.',
+      how: [
+        '4-5 waits on 3 and 6: up to eight copies before you subtract what you see.',
+        '1-2 waits only on 3 (邊張 biān zhāng); 4-6 waits only on 5 (嵌張 qiàn zhāng); a lone tile waits only on its pair (單吊 dān diào).',
+        'Breaking 聽牌 is only right when the extra 番 is what gets you over the minimum.'
+      ],
+      tip: '兩面聽 drill: one discard gives a two-sided wait, another gives a narrower wait.',
+      after: 'The optimal discard leaves a two-sided wait: two tile types, same suit, three ranks apart.'
+    },
+    {
+      id: 'value-first', zh: '有番為先', py: 'yǒu fān wéi xiān', en: 'Speed needs 番',
+      what: 'A complete shape still needs the minimum 番 to declare. A slightly slower route that reaches 3 番 beats a fast route worth 1.',
+      how: [
+        'Pick a value route early: 混一色 (hùn yī sè, 3), 對對胡 (duì duì hú, 3), 碰 a dragon (1 each), Pure Straight (清龍, 6).',
+        'Count the 番 your waits will actually score before you lock in 聽牌.',
+        'When two routes reach 聽牌 at different speeds, the fan test decides: only the qualifying hand counts.'
+      ],
+      tip: '有番為先 drill: the fastest discard cannot reach the 3-fan minimum, a slower one can.',
+      after: 'The fastest discard tops out below the minimum 番. The slower discard reaches it.'
+    }
+  ];
+
   const GLOSS_CATS = [
     { id: 'all', label: 'All' },
     { id: 'tiles', label: 'Tiles' },
@@ -3515,6 +3571,21 @@ html, body { font-size: 15.5px; }
         '</div>' +
       '</div>' +
       '<div class="guide-grid">' +
+        '<div class="guide-card">' +
+          '<h2>Strategies</h2>' +
+          '<div class="gc-sub">Four habits the solver can check, each with a drill. Practice jumps to the Drills tab with that strategy selected.</div>' +
+          '<div class="strategy-grid">' +
+            STRATEGIES.map(s =>
+              '<div class="strategy-card">' +
+                '<div class="sc-head"><span class="sc-zh">' + s.zh + '</span><span class="sc-py">' + s.py + '</span></div>' +
+                '<div class="sc-en">' + s.en + '</div>' +
+                '<p class="sc-what">' + s.what + '</p>' +
+                '<ul class="sc-how">' + s.how.map(h => '<li>' + h + '</li>').join('') + '</ul>' +
+                '<button class="btn ghost sm" data-action="practice-strategy" data-strategy="' + s.id + '">Practice ' + s.en + ' ' + ICON.arrow + '</button>' +
+              '</div>'
+            ).join('') +
+          '</div>' +
+        '</div>' +
         '<div class="guide-card">' +
           '<h2>Fan reference</h2>' +
           '<div class="gc-sub">Patterns can combine unless one replaces another (for example, Full Flush replaces Half Flush). Total is capped at 13 fan.</div>' +

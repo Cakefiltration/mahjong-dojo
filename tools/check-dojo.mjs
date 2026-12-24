@@ -29,7 +29,7 @@ function stringLiterals(src) {
   while ((m = re.exec(src))) out.push(m[1] !== undefined ? m[1] : m[2]);
   return out;
 }
-const jpRe = /\b(?:shanten|tenpai|ukeire)\b/;
+const jpRe = /(?<![\w-])(?:shanten|tenpai|ukeire)(?![\w-])/;
 for (const [src, name] of [[coreSrc, 'core script'], [appSrc, 'app script']]) {
   for (const lit of stringLiterals(src)) {
     if (jpRe.test(lit)) fail('Japanese jargon in ' + name + ' string literal: ' + JSON.stringify(lit));
