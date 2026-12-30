@@ -120,5 +120,38 @@ for (const id of MJ.STRATEGY_IDS) {
   if (ms > 500) fail(id + ': too slow (' + ms + ' ms avg; lower attempts in generateStrategyDrill)');
 }
 
+// 6. Colour token discipline: exactly one :root, and no colour literal outside
+//    it except the tile-token values declared in the JS TILE object.
+function colourLiterals(src) {
+  const out = [];
+  for (const m of src.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) out.push(m[0]);
+  for (const m of src.matchAll(/\brgba?\([^)]*\)/g)) if (!/var\(/.test(m[0])) out.push(m[0]);
+  return out;
+}
+const styleBlock = html.slice(html.indexOf('<style>') + '<style>'.length, html.indexOf('</style>'));
+const rootCount = (styleBlock.match(/:root\s*\{/g) || []).length;
+if (rootCount !== 1) fail('expected exactly one :root block, found ' + rootCount);
+const rootMatch = /:root\s*\{/.exec(styleBlock);
+if (!rootMatch) {
+  fail('missing :root block');
+} else {
+  const rootOpen = styleBlock.indexOf('{', rootMatch.index);
+  let depth = 0, rootEnd = -1;
+  for (let i = rootOpen; i < styleBlock.length; i++) {
+    if (styleBlock[i] === '{') depth++;
+    else if (styleBlock[i] === '}') { depth--; if (depth === 0) { rootEnd = i; break; } }
+  }
+  if (rootEnd === -1) fail(':root block has no closing brace');
+  const cssOutside = styleBlock.slice(0, rootMatch.index) + styleBlock.slice(rootEnd + 1);
+  for (const v of new Set(colourLiterals(cssOutside))) fail('colour literal outside :root in CSS: ' + v);
+}
+const tileDecl = (appSrc.match(/const\s+TILE\s*=\s*\{[\s\S]*?\n\s*\};/) || [])[0] || '';
+if (!tileDecl) fail('TILE object not found in app script');
+for (const src of [coreSrc, appSrc]) {
+  for (const v of new Set(colourLiterals(src.replace(tileDecl, '')))) {
+    fail('colour literal outside TILE object in JS: ' + v);
+  }
+}
+
 if (failures) process.exit(1);
-console.log('OK — jargon gate clean; discard drills ' + okDrill + '/20; wait quizzes ' + okQuiz + '/20');
+console.log('OK — jargon gate clean; discard drills ' + okDrill + '/20; wait quizzes ' + okQuiz + '/20; colour tokens clean');
