@@ -12,6 +12,23 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%23fbf5e6'/%3E%3Ctext%20x='32'%20y='46'%20font-size='44'%20font-weight='700'%20text-anchor='middle'%20fill='%23b9382f'%20font-family='Songti%20SC,serif'%3E%E4%B8%AD%3C/text%3E%3C/svg%3E">
 <style>
+/* Self-hosted LXGW WenKai TC (Traditional-Chinese Kai). Subset to Latin +
+   the CJK characters in use + punctuation — see fonts/OFL.txt for the license. */
+@font-face {
+  font-family: "LXGW WenKai TC";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/LXGWWenKaiTC-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "LXGW WenKai TC";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/LXGWWenKaiTC-Bold.woff2") format("woff2");
+}
+
 :root {
   /* Jade surface ramp — the parlour room and felt */
   --jade-950: #07110e;                        /* deepest: page & felt */
@@ -163,8 +180,8 @@
 
   /* Type */
   --sans: -apple-system, BlinkMacSystemFont, "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --zh: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+  --serif: "LXGW WenKai TC", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --zh: "LXGW WenKai TC", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
 }
 
 * { box-sizing: border-box; }
