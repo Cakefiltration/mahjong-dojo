@@ -7,7 +7,8 @@ Western orientalism), and a hint of futurism, so it reads as a traditional
 game in the near future.
 
 Everything is inline in `index.html`. There is one `:root` token block that
-drives every colour, one self-hosted font, and one ornament family.
+drives every colour, two self-hosted faces (WenKai for copy, Ma Shan Zheng for
+the tile brush glyphs), and one ornament family.
 
 ## Principles
 
@@ -103,6 +104,10 @@ overlays are written `rgba(var(--X-rgb), alpha)` and stay token-driven.
   wall number.
 - **Body:** the system sans (`--sans`). Never WenKai for paragraphs.
 - **Chinese:** LXGW WenKai TC (`--zh`).
+- **Tile brush:** Ma Shan Zheng (`--brush`, SIL Open Font License 1.1 — see
+  `fonts/OFL-MaShanZheng.txt`), a self-hosted woff2 subset to the 16 tile
+  glyphs 萬 1–9, 東 南 西 北 中 發, used only inside `.tile-art text`. Never set
+  body copy or inline prose labels in it.
 - **Pinyin:** the system sans in italic (a real Latin italic, not WenKai's
   synthesised oblique).
 
@@ -127,14 +132,27 @@ inline-SVG data URIs so no CJK glyph is introduced:
 
 ## Tile rules
 
-- Faces are traditional Hong Kong art in the 60×82 SVG grid: 一筒 is a rosette,
-  一索 a sparrow, 白板 a double frame; 2–9 筒 are solid coin pips (blue, red
-  centre) and 2–9 索 green sticks (red centre); 萬/字 are WenKai numerals in
-  red-green-black.
+- Every face is traditional Hong Kong art drawn as inline SVG in the 60×82
+  grid. The palette is the measured `TILE.ref` set (dots blue `#00094c`, red
+  `#841010`/`#9c0000`, bamboo green `#074700`, green-black/black `#222222`,
+  frame blue-grey `#192626`):
+  - **筒 1–9:** concentric blue rings; 一筒 is the large blue rosette with a
+    petal band and red sunburst/medallion; red inner rings mark the centre of
+    3/5筒, the bottom four of 6/7筒 and the middle row of 9筒.
+  - **索 1–9:** hollow segmented green stalks with a centre knuckle joint; 一索
+    is the green-bodied sparrow with lattice wings, red eye/beak/feet and the
+    12-spot black ringed fan; 五索 has four green around one red, 七索 a red
+    top stalk, 九索 a red middle column, and 八索 two M/W bridge rows.
+  - **萬 1–9:** black brush numeral above a red 萬. **東 南 西 北** are black
+    brush single glyphs, **中** red and **發** green-black. All 15 character
+    faces use Ma Shan Zheng (`--brush`, SIL Open Font License 1.1, licence in
+    `fonts/OFL-MaShanZheng.txt`), self-hosted and subset to the tile glyphs.
+  - **白板:** the blue-grey key-fret double frame.
 - The body is a porcelain ivory gradient with a hard bottom lip and a top
   inset highlight. The back is jade with brass diagonal stripes.
-- Every face must stay legible at **48px, 24px and 17px** (solid fills, thick
-  strokes; no fine detail that vanishes at 17px).
+- Every face must stay legible at **48px, 24px and 17px**, and still read at
+  the 14px seat-side river (solid fills, thick strokes; no fine detail that
+  vanishes and no pips/stalks that merge).
 
 ## Live accent
 
