@@ -9,6 +9,10 @@ A self-contained practice site for Hong Kong mahjong: full four-player hands aga
 
 Stats and settings are saved in the browser with `localStorage` when hosted outside Pi Roam. (Inside Pi Roam the widget keeps them in Pi's shared widget state instead.)
 
+## Brand & style
+
+The visual language is documented in **[`STYLE.md`](STYLE.md)** — the jade anchor hue, porcelain ivory tiles, the brass hairline note, the single jade-cyan live accent, the LXGW WenKai TC display face, and the window-lattice motif rules. It also lists the do/don't for keeping the one `:root` token block and the colour lint green.
+
 ## Run it locally
 
 ```bash
@@ -27,12 +31,13 @@ One command validates the whole site:
 node tools/check-dojo.mjs
 ```
 
-It exits 0 only when all four invariants hold:
+It exits 0 only when all five invariants hold:
 
 - **Jargon gate** — no user-visible string still says the Japanese-derived `shanten`, `tenpai` or `ukeire`.
 - **Glossary coverage** — every CJK token in `index.html` is covered by `GLOSSARY`, `FAN_GUIDE`, or the numeral allowlist.
 - **Pinyin presence** — every glossary and fan entry has a non-empty tone-marked `py`.
 - **Generator sanity** — the discard, wait-quiz and four strategy-drill generators produce valid drills within time limits.
+- **Colour tokens** — exactly one `:root` block, and no colour literal outside it except the `TILE` object.
 
 ## Hosting it online
 
