@@ -28,6 +28,15 @@
   font-display: swap;
   src: url("fonts/LXGWWenKaiTC-Bold.woff2") format("woff2");
 }
+/* Self-hosted Ma Shan Zheng (OFL brush Kai) — subset to the 16 tile glyphs;
+   see fonts/OFL-MaShanZheng.txt for the license. */
+@font-face {
+  font-family: "Ma Shan Zheng";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/MaShanZheng-Regular.woff2") format("woff2");
+}
 
 :root {
   /* Jade surface ramp — the parlour room and felt */
@@ -188,6 +197,7 @@
   --sans: -apple-system, BlinkMacSystemFont, "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --serif: "LXGW WenKai TC", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --zh: "LXGW WenKai TC", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+  --brush: "Ma Shan Zheng", "LXGW WenKai TC", "Songti SC", serif;
 }
 
 * { box-sizing: border-box; }
@@ -446,29 +456,10 @@ button.tile:disabled { cursor: default; }
   height: 100%;
   pointer-events: none;
 }
-.tile .big {
-  font-family: var(--zh);
-  font-weight: 700;
-  font-size: calc(var(--tw) * 0.56);
-  line-height: 1;
-  margin-top: calc(var(--tw) * 0.02);
+.tile-art text {
+  font-family: var(--brush);
+  font-weight: 400;
 }
-.tile .suit {
-  font-family: var(--zh);
-  font-weight: 600;
-  font-size: calc(var(--tw) * 0.29);
-  line-height: 1;
-  margin-top: calc(var(--tw) * 0.065);
-  opacity: 0.92;
-  letter-spacing: 0.02em;
-}
-.tile.s-wan { color: var(--suit-wan); }
-.tile.s-tong { color: var(--suit-tong); }
-.tile.s-suo { color: var(--suit-suo); }
-.tile.honor .big { font-size: calc(var(--tw) * 0.62); margin-top: calc(var(--tw) * 0.04); }
-.tile.d-red { color: var(--suit-red); }
-.tile.d-green { color: var(--suit-green); }
-.tile.d-white { color: var(--suit-white); }
 
 .tile.tiny { --tw: 20px; border-radius: calc(var(--tw) * 0.14); }
 .tile.meld-t { --tw: 23px; }
@@ -2783,8 +2774,9 @@ html, body { font-size: 15.5px; }
      Tile & small render helpers
      ============================================================ */
 
-  /* Traditional tile faces: characters, dotted circles (筒), bamboo sticks (索),
-     a sparrow for 1 bamboo, and the framed white dragon. Drawn as scalable SVG. */
+  /* Traditional Hong Kong tile faces, all drawn as scalable inline SVG:
+     brush characters, concentric dots (筒), segmented bamboo (索), a sparrow
+     for 1 bamboo, and the key-fret framed white dragon. */
   const TILE = {
     blue: '#215f8c',
     green: '#1f7c58',
@@ -2971,18 +2963,45 @@ html, body { font-size: 15.5px; }
   }
 
   function whiteDragonArt() {
-    return '<rect x="13" y="13" width="34" height="56" rx="3.5" fill="none" stroke="' + TILE.blue + '" stroke-width="3.2"/>' +
-      '<rect x="19.5" y="19.5" width="21" height="43" rx="2" fill="none" stroke="' + TILE.blue + '" stroke-width="1.7" opacity="0.75"/>';
+    const frame = TILE.ref.frameBlueGrey;
+    let s = '<rect x="13.5" y="11" width="33" height="60" rx="1.2" fill="none" stroke="' + frame + '" stroke-width="3.2"/>';
+    s += '<rect x="22.5" y="20" width="15" height="42" rx="0.8" fill="none" stroke="' + frame + '" stroke-width="2.2"/>';
+    const fret = ' fill="none" stroke="' + frame + '" stroke-width="1.6" stroke-linecap="square"';
+    s += '<path d="M17 20 V15.5 H25 V17.8 H20.5 M43 20 V15.5 H35 V17.8 H39.5"' + fret + '/>';
+    s += '<path d="M17 62 V66.5 H25 V64.2 H20.5 M43 62 V66.5 H35 V64.2 H39.5"' + fret + '/>';
+    s += '<path d="M18.2 27 V23.5 H16.2 V33.5 H18.2 V29 M41.8 27 V23.5 H43.8 V33.5 H41.8 V29"' + fret + '/>';
+    s += '<path d="M18.2 55 V58.5 H16.2 V48.5 H18.2 V53 M41.8 55 V58.5 H43.8 V48.5 H41.8 V53"' + fret + '/>';
+    s += '<rect x="28.2" y="14.2" width="3.6" height="3.6" fill="none" stroke="' + frame + '" stroke-width="1.4"/>';
+    s += '<rect x="28.2" y="64.2" width="3.6" height="3.6" fill="none" stroke="' + frame + '" stroke-width="1.4"/>';
+    return s;
+  }
+
+  function glyph(ch, x, y, size, fill) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" fill="' + fill + '">' + ch + '</text>';
+  }
+
+  function wanArt(num) {
+    return svgTile(
+      glyph(num, 30, 34, 38, TILE.ref.windBlack) +
+      glyph('萬', 30, 74, 46, TILE.ref.wanRed),
+      'tile-wan'
+    );
+  }
+
+  function honorArt(ch, fill, size, y) {
+    return svgTile(glyph(ch, 30, y, size, fill), 'tile-honor');
   }
 
   const TILE_FACE = (function () {
     const faces = new Array(34);
     for (let t = 0; t < 34; t++) {
-      if (t < 9) faces[t] = '<span class="big">' + MJ.NUM_ZH[t] + '</span><span class="suit">萬</span>';
+      if (t < 9) faces[t] = wanArt(MJ.NUM_ZH[t]);
       else if (t < 18) faces[t] = svgTile(dotsArt(t - 9 + 1), 'tile-dots');
       else if (t < 27) faces[t] = svgTile(bambooArt(t - 18 + 1), 'tile-bamboo');
       else if (t === 33) faces[t] = svgTile(whiteDragonArt(), 'tile-white');
-      else faces[t] = '<span class="big">' + MJ.HONOR_ZH[t - 27] + '</span>';
+      else if (t === 31) faces[t] = honorArt(MJ.HONOR_ZH[t - 27], TILE.ref.zhongRed, 62, 71);
+      else if (t === 32) faces[t] = honorArt(MJ.HONOR_ZH[t - 27], TILE.ref.faGreenBlack, 56, 66);
+      else faces[t] = honorArt(MJ.HONOR_ZH[t - 27], TILE.ref.windBlack, 62, 68);
     }
     return faces;
   })();
@@ -2990,14 +3009,6 @@ html, body { font-size: 15.5px; }
   function tileHTML(t, opts) {
     opts = opts || {};
     const cls = ['tile'];
-    if (t < 27) {
-      cls.push(['s-wan', 's-tong', 's-suo'][Math.floor(t / 9)]);
-    } else {
-      cls.push('honor');
-      if (t === 31) cls.push('d-red');
-      else if (t === 32) cls.push('d-green');
-      else if (t === 33) cls.push('d-white');
-    }
     if (opts.cls) {
       String(opts.cls).split(/\s+/).forEach(c => { if (c) cls.push(c); });
     }
