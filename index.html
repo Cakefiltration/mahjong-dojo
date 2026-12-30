@@ -1160,8 +1160,8 @@ button.tile:disabled { cursor: default; }
 .gl-link { border: 0; background: transparent; padding: 0; color: var(--brass); font: inherit; cursor: pointer; text-decoration: underline dotted rgba(var(--brass-rgb), 0.5); }
 .gloss-empty { padding: 18px 4px; color: var(--muted); font-size: 13px; }
 .fr-zh[data-action], .fan-zh[data-action] { cursor: pointer; text-decoration: underline dotted rgba(var(--brass-rgb), 0.4); text-underline-offset: 3px; }
-.fr-zh .fr-py { display: block; font-family: var(--serif); font-size: 10px; font-style: italic; font-weight: 400; color: var(--brass); opacity: 0.75; margin-top: 1px; letter-spacing: 0.02em; }
-.fan-zh .fan-py { display: block; font-family: var(--serif); font-size: 10.5px; font-style: italic; font-weight: 400; color: var(--brass); opacity: 0.8; }
+.fr-zh .fr-py { display: block; font-family: var(--sans); font-size: 10px; font-style: italic; font-weight: 400; color: var(--brass); opacity: 0.75; margin-top: 1px; letter-spacing: 0.02em; }
+.fan-zh .fan-py { display: block; font-family: var(--sans); font-size: 10.5px; font-style: italic; font-weight: 400; color: var(--brass); opacity: 0.8; }
 .strategy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .strategy-card { border: 1px solid var(--line-2); border-radius: 14px; padding: 12px 13px; background: rgba(var(--black-rgb), 0.16); display: flex; flex-direction: column; gap: 6px; }
 .sc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -1585,6 +1585,9 @@ html, body { font-size: 15.5px; }
   .drill-card { padding: 13px 11px 15px; }
   .drill-prompt { font-size: 14.5px; gap: 7px; margin-bottom: 12px; }
   .prompt-badge { font-size: 10px; padding: 5px 9px; }
+  .drill-subnav { flex-wrap: wrap; }
+  .subtab { font-size: 12.5px; padding: 7px 12px; }
+  .subtab .sub-zh { display: none; }
   .quiz-options { grid-template-columns: 1fr; }
   .quiz-opt .tile { --tw: 29px; }
   .analysis-card { padding: 10px 9px; }
