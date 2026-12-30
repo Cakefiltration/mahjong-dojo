@@ -2830,7 +2830,7 @@ html, body { font-size: 15.5px; }
   // 筒 (dots) layouts in the 60×82 grid, measured from the reference PNGs.
   // Outer rings are always dots-blue; inner rings/centre are red on the reference
   // red pips (centre of 3/5, bottom four of 6/7, middle row of 9).
-  const POS = {
+  const DOT_POS = {
     2: [[30, 22.5], [30, 59]],
     3: [[16, 18], [30, 41.5], [44, 64]],
     4: [[16, 18], [44, 18], [16, 64], [44, 64]],
@@ -2840,22 +2840,24 @@ html, body { font-size: 15.5px; }
     8: [[21, 14], [39, 14], [21, 32], [39, 32], [21, 50], [39, 50], [21, 68], [39, 68]],
     9: [[12.8, 15], [30, 15], [47.2, 15], [12.8, 41.5], [30, 41.5], [47.2, 41.5], [12.8, 67], [30, 67], [47.2, 67]]
   };
-  const RED_IDX = { 3: [1], 5: [2], 6: [2, 3, 4, 5], 7: [3, 4, 5, 6], 9: [3, 4, 5] };
+  const DOT_RED_IDX = { 3: [1], 5: [2], 6: [2, 3, 4, 5], 7: [3, 4, 5, 6], 9: [3, 4, 5] };
   const DOT_R = { 2: 15.8, 3: 11.4, 4: 11.6, 5: 11.6, 6: 10.2, 7: 9.9, 8: 9.0, 9: 9.3 };
-  const STICK_H = { 2: 27, 3: 24, 4: 25, 5: 22, 6: 24, 7: 20, 8: 22, 9: 19 };
 
-  // 索 (bamboo) still uses the previous shared layout until its own pass.
-  const BAMBOO_POS = {
-    2: [[30, 25], [30, 57]],
-    3: [[15, 22], [30, 41], [45, 60]],
-    4: [[19, 26], [41, 26], [19, 56], [41, 56]],
-    5: [[18, 25], [42, 25], [30, 41], [18, 57], [42, 57]],
-    6: [[18, 22], [42, 22], [18, 41], [42, 41], [18, 60], [42, 60]],
-    7: [[18, 20], [42, 20], [18, 37], [42, 37], [30, 45], [18, 62], [42, 62]],
-    8: [[18, 15], [42, 15], [18, 32], [42, 32], [18, 49], [42, 49], [18, 67], [42, 67]],
-    9: [[15, 19], [30, 19], [45, 19], [15, 41], [30, 41], [45, 41], [15, 63], [30, 63], [45, 63]]
+  // Bamboo (索) layouts in the 60×82 grid, measured from the reference PNGs.
+  // Row-major ordering; red pips are centre of 5, top of 7 and the middle
+  // column of 9. 8 draws its two M/W bridges separately.
+  const POS = {
+    2: [[30, 22], [30, 60]],
+    3: [[30, 22], [14.25, 60], [45.75, 60]],
+    4: [[14.25, 22], [45.75, 22], [14.25, 60], [45.75, 60]],
+    5: [[11.25, 22], [48.75, 22], [30, 41], [11.25, 60], [48.75, 60]],
+    6: [[9.75, 22], [30, 22], [50.25, 22], [9.75, 60], [30, 60], [50.25, 60]],
+    7: [[30, 15.3], [12.75, 41], [30, 41], [47.25, 41], [12.75, 66.7], [30, 66.7], [47.25, 66.7]],
+    8: [],
+    9: [[12.4, 15.3], [30, 15.3], [47.6, 15.3], [12.4, 40.2], [30, 40.2], [47.6, 40.2], [12.4, 66.3], [30, 66.3], [47.6, 66.3]]
   };
-  const BAMBOO_RED_IDX = { 3: 1, 5: 2, 7: 4, 9: 4 };
+  const RED_IDX = { 5: [2], 7: [0], 9: [1, 4, 7] };
+  const STICK_H = { 2: 34, 3: 34, 4: 34, 5: 34, 6: 34, 7: 23, 8: 34, 9: 23 };
 
   function rosetteArt() {
     const blue = TILE.ref.dotsBlue, red = TILE.ref.centreRed;
@@ -2875,7 +2877,7 @@ html, body { font-size: 15.5px; }
 
   function dotsArt(n) {
     if (n === 1) return rosetteArt();
-    const pts = POS[n], red = RED_IDX[n] || [], r = DOT_R[n];
+    const pts = DOT_POS[n], red = DOT_RED_IDX[n] || [], r = DOT_R[n];
     let s = '';
     for (let i = 0; i < pts.length; i++) {
       s += pipDot(pts[i][0], pts[i][1], r, red.indexOf(i) !== -1);
@@ -2883,38 +2885,87 @@ html, body { font-size: 15.5px; }
     return s;
   }
 
-  function bambooStick(x, y, h, key) {
-    const p = TILE.bamboo[key] || TILE.bamboo.g;
+  function bambooStick(x, y, h, key, angle) {
+    const main = key === 'r' ? TILE.ref.bambooRed : TILE.ref.bambooGreen;
     const half = h / 2;
-    return '<g transform="translate(' + x + ' ' + y + ')">' +
-      '<rect x="-2.5" y="' + (-half) + '" width="5" height="' + h + '" rx="2.4" fill="' + p.main + '"/>' +
-      '<rect x="-2.5" y="' + (-half) + '" width="5" height="2.6" rx="1.3" fill="' + p.dark + '"/>' +
-      '<rect x="-2.5" y="' + (half - 2.6) + '" width="5" height="2.6" rx="1.3" fill="' + p.dark + '"/>' +
-      '<rect x="-1.1" y="' + (-half + 2.6) + '" width="1.1" height="' + (h - 5.2) + '" rx="0.55" fill="' + TILE.sheen + '" opacity="0.28"/>' +
-      '<path d="M-2.8 ' + (-half / 3).toFixed(2) + ' H2.8 M-2.8 ' + (half / 3).toFixed(2) + ' H2.8" stroke="' + TILE.ivory + '" stroke-width="1" opacity="0.85"/>' +
+    const rot = angle ? ' rotate(' + angle + ')' : '';
+    return '<g transform="translate(' + x + ' ' + y + ')' + rot + '">' +
+      '<rect x="-5.2" y="' + (-half) + '" width="10.4" height="' + h + '" rx="3.8" fill="' + TILE.ivory + '" stroke="' + main + '" stroke-width="2.8"/>' +
+      '<rect x="-6.1" y="-2.2" width="12.2" height="4.4" rx="2.2" fill="' + main + '"/>' +
+      '<rect x="-2.2" y="-1.1" width="4.4" height="2.2" rx="0.8" fill="' + TILE.ivory + '"/>' +
     '</g>';
   }
 
   function birdArt() {
-    return '<g transform="translate(30 43)">' +
-      '<path d="M-12 7 C-18 13, -18 21, -13 26 C-9 19, -7 13, -9 6 Z" fill="' + TILE.blue + '"/>' +
-      '<ellipse cx="-2" cy="3" rx="14" ry="16" fill="' + TILE.green + '" transform="rotate(-14)"/>' +
-      '<ellipse cx="1" cy="9" rx="8" ry="9" fill="' + TILE.belly + '" transform="rotate(-10 1 9)"/>' +
-      '<path d="M-10 -4 C-5 -12, 6 -10, 9 -1 C3 7, -7 6, -10 -4 Z" fill="' + TILE.blue + '"/>' +
-      '<circle cx="8" cy="-13" r="7" fill="' + TILE.red + '"/>' +
-      '<path d="M14 -15 L21 -13 L14 -10 Z" fill="' + TILE.gold + '"/>' +
-      '<circle cx="9.5" cy="-15" r="1.9" fill="' + TILE.ivory + '"/><circle cx="10.1" cy="-15" r="0.9" fill="' + TILE.eye + '"/>' +
-      '<path d="M4 -19 C3 -25, 7 -27, 9 -21 C10 -26, 14 -26, 13 -20" fill="none" stroke="' + TILE.red + '" stroke-width="1.8" stroke-linecap="round"/>' +
-      '<path d="M-3 18 L-4 25 M-4 25 L-8 27 M-4 25 L0 27 M2 18 L3 24 M3 24 L0 26 M3 24 L7 26" stroke="' + TILE.gold + '" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
-    '</g>';
+    const green = TILE.ref.bambooGreen, red = TILE.ref.bambooRed;
+    const black = TILE.ref.windBlack;
+    let s = '';
+    // Ringed fan above the bird (12 spots in 2-3-4-3 rows).
+    s += '<ellipse cx="30.5" cy="21" rx="16.5" ry="12.8" fill="' + black + '"/>';
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2;
+      const x1 = 30.5 + Math.cos(a) * 16.2, y1 = 21 + Math.sin(a) * 12.5;
+      const x2 = 30.5 + Math.cos(a) * 19.2, y2 = 21 + Math.sin(a) * 15.4;
+      s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + black + '" stroke-width="1.4" stroke-linecap="round"/>';
+    }
+    const spots = [
+      [27.5, 10.7], [34.1, 10.7],
+      [23.8, 16.7], [31.2, 16.9], [38.3, 17.4],
+      [20.3, 23.6], [27.4, 24.0], [34.4, 23.6], [41.0, 23.5],
+      [23.8, 29.9], [31.2, 29.9], [37.8, 29.7]
+    ];
+    for (const p of spots) {
+      s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.55" fill="' + TILE.ivory + '"/>' +
+        '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.5" fill="' + black + '"/>' +
+        '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="0.55" fill="' + TILE.ivory + '"/>';
+    }
+    // Legs and feet.
+    s += '<path d="M23.5 65 L23 74 M23 74 L19 76 M23 74 L23.5 77 M23 74 L27 75.5" fill="none" stroke="' + red + '" stroke-width="2" stroke-linecap="round"/>';
+    s += '<path d="M34.5 65 L34 74 M34 74 L30 76 M34 74 L34.5 77 M34 74 L38 75.5" fill="none" stroke="' + red + '" stroke-width="2" stroke-linecap="round"/>';
+    // Tail plumes and crest.
+    s += '<path d="M14 46 C9 42 7 38 7 34 C12 36 16 40 18 44 Z" fill="' + green + '"/>';
+    s += '<path d="M36 47 C40 40 45 36 51 35 C47 41 43 45 41 49 Z" fill="' + green + '"/>';
+    s += '<path d="M40 51 C45 45 50 42 55 42 C51 48 47 52 44 55 Z" fill="' + green + '"/>';
+    s += '<path d="M29 45 V36 M32 45 V35 M35 45 V36" stroke="' + green + '" stroke-width="2" stroke-linecap="round"/>';
+    // Body, head, wings.
+    s += '<path d="M13 52 C14 64 23 70 33 69 C41 68 45 62 44 56 C41 50 33 47 25 48 C20 48 15 49 13 52 Z" fill="' + TILE.ivory + '" stroke="' + green + '" stroke-width="2.4"/>';
+    s += '<path d="M17 57 C11 60 7 66 7 72 C13 74 21 72 27 68 C26 63 22 59 17 57 Z" fill="' + TILE.ivory + '" stroke="' + green + '" stroke-width="2.3"/>';
+    s += '<path d="M31 49 C38 43 47 41 52 44 C51 53 47 61 40 66 C35 64 32 58 31 49 Z" fill="' + TILE.ivory + '" stroke="' + green + '" stroke-width="2.3"/>';
+    // Wing lattice.
+    s += '<path d="M10 67 C15 66 20 64 24 62 M13 61 C17 64 20 68 22 71 M17 59 C19 64 21 68 22 71" fill="none" stroke="' + green + '" stroke-width="1.4" stroke-linecap="round"/>';
+    s += '<path d="M34 52 C40 49 45 48 49 48 M36 58 C41 56 45 54 48 51 M37 46 C38 53 39 59 40 64 M43 44 C44 51 44 57 43 62" fill="none" stroke="' + green + '" stroke-width="1.4" stroke-linecap="round"/>';
+    // Head, eye, beak.
+    s += '<circle cx="19" cy="51" r="7.2" fill="' + TILE.ivory + '" stroke="' + green + '" stroke-width="2.4"/>';
+    s += '<circle cx="19" cy="51" r="2.2" fill="' + red + '"/>';
+    s += '<path d="M13 49 L5.5 47.5 L7 51 L13 53 Z" fill="' + red + '"/>';
+    return s;
+  }
+
+  function bambooEightArt() {
+    const h = STICK_H[8];
+    let s = '';
+    for (const rowY of [22, 60]) {
+      // Inner diagonal stalks first, then the outer vertical pair on top.
+      if (rowY < 41) {
+        s += bambooStick(23, rowY, 24, 'g', 35);
+        s += bambooStick(37, rowY, 24, 'g', -35);
+      } else {
+        s += bambooStick(23, rowY, 24, 'g', -35);
+        s += bambooStick(37, rowY, 24, 'g', 35);
+      }
+      s += bambooStick(12.5, rowY, h, 'g');
+      s += bambooStick(47.5, rowY, h, 'g');
+    }
+    return s;
   }
 
   function bambooArt(n) {
     if (n === 1) return birdArt();
-    const pts = BAMBOO_POS[n], ri = BAMBOO_RED_IDX[n], h = STICK_H[n];
+    if (n === 8) return bambooEightArt();
+    const pts = POS[n], red = RED_IDX[n] || [], h = STICK_H[n];
     let s = '';
     for (let i = 0; i < pts.length; i++) {
-      s += bambooStick(pts[i][0], pts[i][1], h, i === ri ? 'r' : 'g');
+      s += bambooStick(pts[i][0], pts[i][1], h, red.indexOf(i) !== -1 ? 'r' : 'g');
     }
     return s;
   }
