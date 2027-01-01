@@ -1933,6 +1933,16 @@ html, body { font-size: 15.5px; }
 .friend-name { font-size: 14.5px; font-weight: 650; color: var(--porcelain); overflow-wrap: anywhere; }
 .friend-meta { font-size: 12px; color: var(--dim); margin-top: 2px; line-height: 1.4; overflow-wrap: anywhere; }
 .friend-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.06em; }
+.profile-find, .profile-requests { grid-column: 1 / -1; }
+.find-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.find-input { flex: 1 1 220px; min-width: 0; background: rgba(var(--black-rgb), 0.3); border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 13px; color: var(--porcelain); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+.find-input:focus { outline: none; border-color: rgba(var(--brass-rgb), 0.55); box-shadow: 0 0 0 3px rgba(var(--brass-rgb), 0.12); }
+.find-input::placeholder { color: var(--dim); letter-spacing: 0.02em; text-transform: none; }
+.public-profile { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-2); }
+.public-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.public-stats { margin-top: 14px; }
+.friend-actions { margin-left: auto; display: flex; gap: 6px; flex-shrink: 0; }
+.req-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); font-weight: 700; margin: 12px 0 2px; }
 .profile-signedout { max-width: 560px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 20px 24px; }
 .profile-signedout h2 { font-family: var(--serif); font-size: 22px; font-weight: 700; margin: 4px 0 0; color: var(--porcelain); }
 .profile-signedout p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; max-width: 420px; }
@@ -3289,6 +3299,12 @@ html, body { font-size: 15.5px; }
     friendsData: null,
     friendsLoading: false,
     friendsError: '',
+    friendLookup: '',
+    friendLookupBusy: false,
+    friendLookupError: '',
+    friendLookupResult: null,
+    friendBusy: false,
+    friendError: '',
     glossQuery: '',
     glossCat: 'all',
     strategyId: null,
@@ -4635,8 +4651,8 @@ html, body { font-size: 15.5px; }
      Profile tab
      ============================================================ */
 
-  function profileStatsHTML() {
-    const st = S.stats;
+  function profileStatsHTML(stats) {
+    const st = stats || S.stats;
     const winRate = pct(st.handsWon, st.handsPlayed);
     const acc = (best, total) => { const p = pct(best, total); return p === null ? '—' : p + '%'; };
     const card = (label, val, sub, gold) => '<div class="pstat' + (gold ? ' gold' : '') + '"><div class="plabel">' + label + '</div><div class="pval">' + val + '</div>' + (sub ? '<div class="psub">' + sub + '</div>' : '') + '</div>';
@@ -4690,9 +4706,105 @@ html, body { font-size: 15.5px; }
     '</div>';
   }
 
+  function relationshipFor(p) {
+    if (!S.authUser || !p) return { kind: 'none' };
+    if (p.id === S.authUser.id) return { kind: 'self' };
+    const fd = S.friendsData;
+    if (fd) {
+      for (const f of fd.friends) if (f.player && f.player.id === p.id) return { kind: 'friend', id: f.id };
+      for (const f of fd.incoming) if (f.player && f.player.id === p.id) return { kind: 'incoming', id: f.id };
+      for (const f of fd.outgoing) if (f.player && f.player.id === p.id) return { kind: 'outgoing', id: f.id };
+    }
+    return { kind: 'none' };
+  }
+
+  function renderPublicProfile(result) {
+    const p = result.profile;
+    const st = result.stats || {};
+    const rel = relationshipFor(p);
+    const bio = p.bio ? '<p class="profile-bio">' + esc(p.bio) + '</p>' : '<p class="profile-bio empty">No bio yet.</p>';
+    let action = '';
+    if (rel.kind === 'self') {
+      action = '<div class="profile-note">That is your own player ID.</div>';
+    } else if (rel.kind === 'friend') {
+      action = '<button class="btn ghost sm" data-action="remove-friend" data-id="' + esc(rel.id) + '"' + (S.friendBusy ? ' disabled' : '') + '>Remove friend</button>';
+    } else if (rel.kind === 'incoming') {
+      action = '<button class="btn primary sm" data-action="accept-request" data-id="' + esc(rel.id) + '"' + (S.friendBusy ? ' disabled' : '') + '>Accept request</button>' +
+        '<button class="btn ghost sm" data-action="decline-request" data-id="' + esc(rel.id) + '"' + (S.friendBusy ? ' disabled' : '') + '>Decline</button>';
+    } else if (rel.kind === 'outgoing') {
+      action = '<button class="btn ghost sm" data-action="cancel-request" data-id="' + esc(rel.id) + '"' + (S.friendBusy ? ' disabled' : '') + '>Cancel request</button>';
+    } else {
+      action = '<button class="btn primary sm" data-action="send-request" data-id="' + esc(p.player_id) + '"' + (S.friendBusy ? ' disabled' : '') + '>Send friend request</button>';
+    }
+    return '<div class="public-profile">' +
+      '<div class="profile-top">' + emblemHTML(p, 'lg') +
+        '<div class="profile-main">' +
+          '<div class="profile-name">' + esc(p.name || 'Player') + '</div>' +
+          '<div class="profile-idrow"><span class="profile-idlabel">Player ID</span><code class="profile-code">' + esc(p.player_id) + '</code></div>' +
+          bio +
+        '</div>' +
+      '</div>' +
+      '<div class="public-actions">' + action + '</div>' +
+      '<div class="public-stats"><div class="profile-stats-grid">' + profileStatsHTML(st) + '</div></div>' +
+    '</div>';
+  }
+
+  function renderFindCard() {
+    let result = '';
+    if (S.friendLookupBusy) result = '<div class="profile-note">Looking up…</div>';
+    else if (S.friendLookupError) result = '<div class="auth-error" role="alert">' + esc(S.friendLookupError) + '</div>';
+    else if (S.friendLookupResult) result = renderPublicProfile(S.friendLookupResult);
+    return '<div class="profile-card profile-find">' +
+      '<h2>Find a player</h2>' +
+      '<p class="profile-note">Enter a player ID to see their public profile and add them as a friend.</p>' +
+      '<form class="find-form" data-find-form novalidate>' +
+        '<input id="find-id" class="find-input" type="text" maxlength="16" value="' + esc(S.friendLookup) + '" placeholder="8-character player ID" autocomplete="off" spellcheck="false" aria-label="Player ID">' +
+        '<button class="btn primary sm" type="submit"' + (S.friendLookupBusy ? ' disabled' : '') + '>Look up</button>' +
+      '</form>' +
+      result +
+    '</div>';
+  }
+
+  function renderRequestsCard() {
+    const fd = S.friendsData;
+    if (!fd || (!fd.incoming.length && !fd.outgoing.length)) return '';
+    let html = '<div class="profile-card profile-requests"><h2>Friend requests</h2>';
+    if (S.friendError) html += '<div class="auth-error" role="alert">' + esc(S.friendError) + '</div>';
+    if (fd.incoming.length) {
+      html += '<div class="req-title">Incoming</div>';
+      html += fd.incoming.map(function (f) {
+        const pl = f.player || { player_id: '', name: 'Player', emblem_seed: 0 };
+        return '<div class="friend-row">' + emblemHTML(pl, 'md') +
+          '<div class="friend-main">' +
+            '<div class="friend-name">' + esc(pl.name || 'Player') + '</div>' +
+            '<div class="friend-meta"><span class="friend-code">' + esc(pl.player_id || '') + '</span> · wants to be friends</div>' +
+          '</div>' +
+          '<div class="friend-actions">' +
+            '<button class="btn primary sm" data-action="accept-request" data-id="' + esc(f.id) + '"' + (S.friendBusy ? ' disabled' : '') + '>Accept</button>' +
+            '<button class="btn ghost sm" data-action="decline-request" data-id="' + esc(f.id) + '"' + (S.friendBusy ? ' disabled' : '') + '>Decline</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+    if (fd.outgoing.length) {
+      html += '<div class="req-title">Sent</div>';
+      html += fd.outgoing.map(function (f) {
+        const pl = f.player || { player_id: '', name: 'Player', emblem_seed: 0 };
+        return '<div class="friend-row">' + emblemHTML(pl, 'md') +
+          '<div class="friend-main">' +
+            '<div class="friend-name">' + esc(pl.name || 'Player') + '</div>' +
+            '<div class="friend-meta"><span class="friend-code">' + esc(pl.player_id || '') + '</span> · waiting for a reply</div>' +
+          '</div>' +
+          '<div class="friend-actions"><button class="btn ghost sm" data-action="cancel-request" data-id="' + esc(f.id) + '"' + (S.friendBusy ? ' disabled' : '') + '>Cancel</button></div>' +
+        '</div>';
+      }).join('');
+    }
+    return html + '</div>';
+  }
+
   function renderFriendsCard() {
     let inner;
-    if (S.friendsError) inner = '<p class="profile-note">' + esc(S.friendsError) + '</p>';
+    if (S.friendsError || S.friendError) inner = '<div class="auth-error" role="alert">' + esc(S.friendsError || S.friendError) + '</div>';
     else if (!S.friendsData) inner = '<p class="profile-note">Loading friends…</p>';
     else if (!S.friendsData.friends.length) inner = '<p class="profile-note">No friends yet. Friends you add by player ID will show up here with their top stats.</p>';
     else inner = S.friendsData.friends.map(function (f) {
@@ -4704,6 +4816,7 @@ html, body { font-size: 15.5px; }
           '<div class="friend-name">' + esc(pl.name || 'Player') + '</div>' +
           '<div class="friend-meta"><span class="friend-code">' + esc(pl.player_id || '') + '</span> · ' + (st.handsPlayed || 0) + ' hands · ' + (wr === null ? '—' : wr + '%') + ' win · best ' + (st.bestFan || 0) + ' fan</div>' +
         '</div>' +
+        '<div class="friend-actions"><button class="btn ghost sm" data-action="remove-friend" data-id="' + esc(f.id) + '"' + (S.friendBusy ? ' disabled' : '') + '>Remove</button></div>' +
       '</div>';
     }).join('');
     return '<div class="profile-card profile-friends"><h2>Friends</h2>' + inner + '</div>';
@@ -4732,6 +4845,8 @@ html, body { font-size: 15.5px; }
       '<div class="profile-grid">' +
         renderProfileCard() +
         '<div class="profile-card"><h2>Stats</h2>' + profileStatsHTML() + '</div>' +
+        renderFindCard() +
+        renderRequestsCard() +
         renderFriendsCard() +
       '</div>' +
     '</section>';
@@ -5518,6 +5633,12 @@ html, body { font-size: 15.5px; }
     S.friendsData = null;
     S.friendsLoading = false;
     S.friendsError = '';
+    S.friendLookup = '';
+    S.friendLookupBusy = false;
+    S.friendLookupError = '';
+    S.friendLookupResult = null;
+    S.friendBusy = false;
+    S.friendError = '';
     render();
     if (S.authUser) { loadOwnProfile(); reconcileStats(); }
   }
@@ -5555,6 +5676,59 @@ html, body { font-size: 15.5px; }
     }
     S.friendsLoading = false;
     render();
+  }
+
+  async function submitFriendLookup() {
+    if (S.friendLookupBusy) return;
+    const el = document.getElementById('find-id');
+    const code = el ? el.value : S.friendLookup;
+    S.friendLookup = code;
+    S.friendLookupResult = null;
+    S.friendLookupError = '';
+    const normalized = window.DojoCloud.normalizePlayerId(code);
+    if (normalized.length !== 8) {
+      S.friendLookupError = 'Player IDs are 8 letters and numbers.';
+      render();
+      return;
+    }
+    S.friendLookupBusy = true;
+    render();
+    try {
+      const res = await cloud.lookupPlayerId(normalized);
+      if (!S.authUser) return;
+      S.friendLookupBusy = false;
+      S.friendLookupResult = res;
+      if (!res) S.friendLookupError = 'No player with that ID.';
+      render();
+    } catch (err) {
+      if (!S.authUser) return;
+      S.friendLookupBusy = false;
+      S.friendLookupError = authErrorMessage(err);
+      render();
+    }
+  }
+
+  async function doFriendAction(kind, id) {
+    if (S.friendBusy) return;
+    S.friendBusy = true;
+    if (kind === 'send') S.friendLookupError = '';
+    else S.friendError = '';
+    render();
+    try {
+      if (kind === 'send') await cloud.sendFriendRequest(id);
+      else if (kind === 'accept') await cloud.acceptFriendRequest(id);
+      else if (kind === 'decline') await cloud.declineFriendRequest(id);
+      else if (kind === 'cancel' || kind === 'remove') await cloud.removeFriend(id);
+      if (!S.authUser) return;
+      S.friendBusy = false;
+      await loadFriends();
+    } catch (err) {
+      if (!S.authUser) return;
+      S.friendBusy = false;
+      if (kind === 'send') S.friendLookupError = authErrorMessage(err);
+      else S.friendError = authErrorMessage(err);
+      render();
+    }
   }
 
   function copyPlayerId() {
@@ -5673,6 +5847,12 @@ html, body { font-size: 15.5px; }
     S.friendsData = null;
     S.friendsLoading = false;
     S.friendsError = '';
+    S.friendLookup = '';
+    S.friendLookupBusy = false;
+    S.friendLookupError = '';
+    S.friendLookupResult = null;
+    S.friendBusy = false;
+    S.friendError = '';
     if (statsPushTimer) { clearTimeout(statsPushTimer); statsPushTimer = null; }
     statsPushPending = false;
     render();
@@ -5703,6 +5883,21 @@ html, body { font-size: 15.5px; }
         break;
       case 'copy-id':
         copyPlayerId();
+        break;
+      case 'send-request':
+        doFriendAction('send', ds.id);
+        break;
+      case 'accept-request':
+        doFriendAction('accept', ds.id);
+        break;
+      case 'decline-request':
+        doFriendAction('decline', ds.id);
+        break;
+      case 'cancel-request':
+        doFriendAction('cancel', ds.id);
+        break;
+      case 'remove-friend':
+        doFriendAction('remove', ds.id);
         break;
       case 'profile-edit':
         S.showProfileEdit = true;
@@ -5862,6 +6057,8 @@ html, body { font-size: 15.5px; }
       S.profileForm.name = t.value;
     } else if (t.id === 'profile-bio') {
       S.profileForm.bio = t.value;
+    } else if (t.id === 'find-id') {
+      S.friendLookup = t.value;
     }
   });
   root.addEventListener('submit', function (e) {
@@ -5872,6 +6069,9 @@ html, body { font-size: 15.5px; }
     } else if (e.target.closest('[data-profile-form]')) {
       e.preventDefault();
       submitProfileForm();
+    } else if (e.target.closest('[data-find-form]')) {
+      e.preventDefault();
+      submitFriendLookup();
     }
   });
   document.addEventListener('keydown', handleKey);
