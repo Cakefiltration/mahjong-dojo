@@ -2673,10 +2673,416 @@ html, body { font-size: 15.5px; }
 
 </script>
 <script>
+// Hand-rolled Supabase client: auth, profiles, stats and friends over plain
+// fetch(). No SDK, no build step. Exposed as window.DojoCloud (and as a CommonJS
+// export when evaluated from Node, so tools/verify-client-api.mjs can exercise
+// the exact same code the page runs).
+(function (root) {
+  'use strict';
+
+  const DEFAULT_URL = 'https://hmsqmvaqscmptcfncccw.supabase.co';
+  const DEFAULT_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhtc3FtdmFxc2NtcHRjZm5jY2N3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg4Mzk1MDYsImV4cCI6MjExNDQxNTUwNn0.IjNvLM9K8DyqJNpIMGkNfVGJA_f3volJRr-XqhAjJvQ';
+  const SESSION_KEY = 'mahjong-dojo-auth-v1';
+  const STAT_KEYS = ['handsPlayed', 'handsWon', 'selfDraws', 'bestFan', 'drillTotal', 'drillBest', 'quizTotal', 'quizCorrect', 'strategyTotal', 'strategyBest'];
+
+  class CloudError extends Error {
+    constructor(message, status, code, details) {
+      super(message);
+      this.name = 'CloudError';
+      this.status = status || 0;
+      this.code = code || 'cloud_error';
+      this.details = details || null;
+    }
+  }
+
+  function normalizePlayerId(code) {
+    return String(code == null ? '' : code).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  function pickStats(row) {
+    const out = {};
+    for (const k of STAT_KEYS) out[k] = Math.max(0, Math.floor(Number(row && row[k])) || 0);
+    return out;
+  }
+
+  function memoryStorage() {
+    const m = {};
+    return {
+      getItem: k => (Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null),
+      setItem: (k, v) => { m[k] = String(v); },
+      removeItem: k => { delete m[k]; }
+    };
+  }
+
+  function defaultStorage(r) {
+    try {
+      if (r && r.localStorage) {
+        const probe = '__mj_auth_storage_test__';
+        r.localStorage.setItem(probe, '1');
+        r.localStorage.removeItem(probe);
+        return r.localStorage;
+      }
+    } catch (e) { /* private mode or blocked storage */ }
+    return memoryStorage();
+  }
+
+  function errorFromResponse(status, data) {
+    if (!data || typeof data !== 'object') {
+      return new CloudError('Request failed (' + status + ')', status, 'http_' + status, data);
+    }
+    const message = data.msg || data.error_description || data.message || data.error || ('Request failed (' + status + ')');
+    const code = data.error_code || data.code || data.error || ('http_' + status);
+    return new CloudError(message, status, code, data);
+  }
+
+  function createClient(options) {
+    const opts = options || {};
+    const baseUrl = String(opts.url || DEFAULT_URL).replace(/\/+$/, '');
+    const anonKey = opts.key || DEFAULT_KEY;
+    const fetchImpl = opts.fetch || (typeof fetch === 'function' ? fetch.bind(root) : null);
+    const storage = opts.storage || defaultStorage(root);
+    let session = null;
+
+    function readStored() {
+      try {
+        const raw = storage.getItem(SESSION_KEY);
+        const s = raw ? JSON.parse(raw) : null;
+        return s && typeof s.access_token === 'string' && s.access_token ? s : null;
+      } catch (e) { return null; }
+    }
+
+    function writeStored(next) {
+      session = next || null;
+      try {
+        if (session) storage.setItem(SESSION_KEY, JSON.stringify(session));
+        else storage.removeItem(SESSION_KEY);
+      } catch (e) { /* storage blocked: session still lives in memory */ }
+    }
+
+    function toSession(data) {
+      const u = (data && data.user) || {};
+      return {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || null,
+        expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+        user: { id: u.id, email: u.email || '' }
+      };
+    }
+
+    async function request(method, path, o) {
+      o = o || {};
+      if (!fetchImpl) throw new CloudError('Network is unavailable', 0, 'no_fetch');
+      const headers = { apikey: anonKey, Authorization: 'Bearer ' + (o.token || anonKey) };
+      if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+      if (o.prefer) headers.Prefer = o.prefer;
+      let res;
+      try {
+        res = await fetchImpl(baseUrl + path, {
+          method: method,
+          headers: headers,
+          body: o.body === undefined ? undefined : JSON.stringify(o.body)
+        });
+      } catch (e) {
+        throw new CloudError('Network error — check your connection', 0, 'network_error', e);
+      }
+      const text = await res.text();
+      let data = null;
+      if (text) {
+        try { data = JSON.parse(text); } catch (e) { data = text; }
+      }
+      if (!res.ok) throw errorFromResponse(res.status, data);
+      return data;
+    }
+
+    /* ---------- auth ---------- */
+
+    async function signUp(args) {
+      args = args || {};
+      const email = String(args.email || '').trim().toLowerCase();
+      const password = typeof args.password === 'string' ? args.password : '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new CloudError('Enter a valid email address', 400, 'invalid_email');
+      if (password.length < 6) throw new CloudError('Password must be at least 6 characters', 400, 'weak_password');
+      const name = String(args.name == null ? '' : args.name).replace(/\s+/g, ' ').trim().slice(0, 24);
+      const data = await request('POST', '/auth/v1/signup', { body: { email: email, password: password, data: { name: name } } });
+      if (data && data.access_token) {
+        const s = toSession(data);
+        writeStored(s);
+        return { session: s, user: s.user, needsConfirmation: false };
+      }
+      const u = data && (data.user || data);
+      return { session: null, user: u && u.id ? { id: u.id, email: u.email || email } : null, needsConfirmation: true };
+    }
+
+    async function signIn(args) {
+      args = args || {};
+      const email = String(args.email || '').trim().toLowerCase();
+      const password = typeof args.password === 'string' ? args.password : '';
+      if (!email || !password) throw new CloudError('Enter your email and password', 400, 'missing_credentials');
+      const data = await request('POST', '/auth/v1/token?grant_type=password', { body: { email: email, password: password } });
+      const s = toSession(data);
+      writeStored(s);
+      return s;
+    }
+
+    async function refreshSession() {
+      const cur = session || readStored();
+      if (!cur || !cur.refresh_token) return null;
+      const data = await request('POST', '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: cur.refresh_token } });
+      const s = toSession(data);
+      writeStored(s);
+      return s;
+    }
+
+    async function restoreSession() {
+      const stored = readStored();
+      if (!stored) { session = null; return null; }
+      session = stored;
+      const expired = !stored.expires_at || Date.now() > stored.expires_at - 60000;
+      if (expired) {
+        try { return await refreshSession(); } catch (e) { writeStored(null); return null; }
+      }
+      try {
+        const user = await request('GET', '/auth/v1/user', { token: session.access_token });
+        const cur = session;
+        cur.user = { id: user.id, email: user.email || (cur.user && cur.user.email) || '' };
+        writeStored(cur);
+        return cur;
+      } catch (e) {
+        if (e.status === 401 || e.status === 403) {
+          try { return await refreshSession(); } catch (e2) { writeStored(null); return null; }
+        }
+        // Offline (or the auth server is unreachable): keep the cached session so
+        // the game stays usable and sync can retry later.
+        return session;
+      }
+    }
+
+    async function signOut() {
+      const cur = session || readStored();
+      writeStored(null);
+      if (cur && cur.access_token) {
+        try { await request('POST', '/auth/v1/logout', { token: cur.access_token }); } catch (e) { /* offline or already revoked */ }
+      }
+    }
+
+    function getSession() { return session || readStored(); }
+
+    function requireSession() {
+      const cur = session || readStored();
+      if (!cur || !cur.access_token) throw new CloudError('Sign in to continue', 401, 'not_signed_in');
+      session = cur;
+      return cur;
+    }
+
+    async function rest(method, path, o) {
+      o = o || {};
+      const cur = requireSession();
+      const run = tok => request(method, path, { token: tok, body: o.body, prefer: o.prefer });
+      try {
+        return await run(cur.access_token);
+      } catch (e) {
+        if (e.status === 401 && cur.refresh_token) {
+          let fresh = null;
+          try { fresh = await refreshSession(); } catch (e2) {
+            writeStored(null);
+            throw new CloudError('Session expired — sign in again', 401, 'session_expired');
+          }
+          if (fresh) return await run(fresh.access_token);
+        }
+        throw e;
+      }
+    }
+
+    /* ---------- profile ---------- */
+
+    async function getMyProfile() {
+      const cur = requireSession();
+      const rows = await rest('GET', '/rest/v1/profiles?id=eq.' + encodeURIComponent(cur.user.id) + '&select=*');
+      return (rows && rows[0]) || null;
+    }
+
+    async function updateProfile(patch) {
+      const cur = requireSession();
+      patch = patch || {};
+      const body = {};
+      if (Object.prototype.hasOwnProperty.call(patch, 'name')) {
+        const name = String(patch.name == null ? '' : patch.name).replace(/\s+/g, ' ').trim();
+        if (name.length < 1 || name.length > 24) throw new CloudError('Name must be 1–24 characters', 400, 'invalid_name');
+        body.name = name;
+      }
+      if (Object.prototype.hasOwnProperty.call(patch, 'bio')) {
+        const bio = String(patch.bio == null ? '' : patch.bio).replace(/\r\n?/g, '\n').trimEnd();
+        if (bio.length > 160) throw new CloudError('Bio must be 160 characters or fewer', 400, 'invalid_bio');
+        if ((bio.match(/\n/g) || []).length > 2) throw new CloudError('Bio must be 3 lines or fewer', 400, 'invalid_bio');
+        body.bio = bio;
+      }
+      if (!Object.keys(body).length) throw new CloudError('Nothing to update', 400, 'empty_patch');
+      const rows = await rest('PATCH', '/rest/v1/profiles?id=eq.' + encodeURIComponent(cur.user.id) + '&select=*', {
+        body: body,
+        prefer: 'return=representation'
+      });
+      return (rows && rows[0]) || null;
+    }
+
+    async function lookupPlayerId(code) {
+      const id = normalizePlayerId(code);
+      if (id.length !== 8) return null;
+      const rows = await request('GET', '/rest/v1/profiles?player_id=eq.' + encodeURIComponent(id) + '&select=*');
+      if (!rows || !rows.length) return null;
+      const profile = rows[0];
+      const statRows = await request('GET', '/rest/v1/stats?profile_id=eq.' + encodeURIComponent(profile.id) + '&select=*');
+      return { profile: profile, stats: pickStats(statRows && statRows[0]) };
+    }
+
+    /* ---------- stats ---------- */
+
+    async function pullStats() {
+      const cur = requireSession();
+      const rows = await rest('GET', '/rest/v1/stats?profile_id=eq.' + encodeURIComponent(cur.user.id) + '&select=*');
+      return pickStats(rows && rows[0]);
+    }
+
+    async function pushStats(stats) {
+      const cur = requireSession();
+      const body = {};
+      for (const k of STAT_KEYS) body[k] = Math.max(0, Math.floor(Number(stats && stats[k])) || 0);
+      const rows = await rest('PATCH', '/rest/v1/stats?profile_id=eq.' + encodeURIComponent(cur.user.id) + '&select=*', {
+        body: body,
+        prefer: 'return=representation'
+      });
+      return pickStats(rows && rows[0]);
+    }
+
+    /* ---------- friends ---------- */
+
+    async function listFriends() {
+      const cur = requireSession();
+      const me = cur.user.id;
+      const rows = await rest('GET', '/rest/v1/friendships?or=(user_a.eq.' + me + ',user_b.eq.' + me + ')&select=*&order=created_at.asc');
+      const out = { friends: [], incoming: [], outgoing: [] };
+      if (!rows || !rows.length) return out;
+      const otherIds = Array.from(new Set(rows.map(r => (r.user_a === me ? r.user_b : r.user_a))));
+      const idList = otherIds.join(',');
+      const results = await Promise.all([
+        request('GET', '/rest/v1/profiles?id=in.(' + idList + ')&select=*'),
+        request('GET', '/rest/v1/stats?profile_id=in.(' + idList + ')&select=*')
+      ]);
+      const byId = {};
+      for (const p of results[0] || []) byId[p.id] = p;
+      const statById = {};
+      for (const st of results[1] || []) statById[st.profile_id] = pickStats(st);
+      for (const r of rows) {
+        const other = r.user_a === me ? r.user_b : r.user_a;
+        const entry = {
+          id: r.id,
+          status: r.status,
+          requester: r.requester,
+          direction: r.requester === me ? 'outgoing' : 'incoming',
+          player: byId[other] || null,
+          stats: statById[other] || pickStats({})
+        };
+        if (r.status === 'accepted') out.friends.push(entry);
+        else if (r.status === 'pending') (entry.direction === 'incoming' ? out.incoming : out.outgoing).push(entry);
+      }
+      return out;
+    }
+
+    async function sendFriendRequest(code) {
+      const cur = requireSession();
+      const me = cur.user.id;
+      const target = await lookupPlayerId(code);
+      if (!target) throw new CloudError('No player with that ID', 404, 'player_not_found');
+      const other = target.profile;
+      if (other.id === me) throw new CloudError('That is your own player ID', 400, 'self_request');
+      const rows = await rest('GET', '/rest/v1/friendships?or=(user_a.eq.' + me + ',user_b.eq.' + me + ')&select=*');
+      const existing = (rows || []).find(r => (r.user_a === me ? r.user_b : r.user_a) === other.id);
+      if (existing) {
+        if (existing.status === 'accepted') throw new CloudError('Already friends', 409, 'already_friends');
+        if (existing.status === 'pending') {
+          if (existing.requester === me) throw new CloudError('Request already sent', 409, 'already_sent');
+          throw new CloudError('They already sent you a request — accept it instead', 409, 'incoming_pending');
+        }
+        if (existing.status === 'declined') {
+          if (existing.requester === me) {
+            const resent = await rest('PATCH', '/rest/v1/friendships?id=eq.' + existing.id + '&select=*', {
+              body: { status: 'pending' },
+              prefer: 'return=representation'
+            });
+            return resent && resent[0];
+          }
+          // I declined them earlier: clear the old row so I can send a fresh request.
+          await rest('DELETE', '/rest/v1/friendships?id=eq.' + existing.id);
+        }
+      }
+      const pair = [me, other.id].sort();
+      const created = await rest('POST', '/rest/v1/friendships?select=*', {
+        body: { user_a: pair[0], user_b: pair[1], requester: me, status: 'pending' },
+        prefer: 'return=representation'
+      });
+      return created && created[0];
+    }
+
+    async function setFriendStatus(id, status) {
+      if (!id) throw new CloudError('Missing request id', 400, 'missing_id');
+      const rows = await rest('PATCH', '/rest/v1/friendships?id=eq.' + encodeURIComponent(id) + '&select=*', {
+        body: { status: status },
+        prefer: 'return=representation'
+      });
+      if (!rows || !rows.length) throw new CloudError('Request not found', 404, 'not_found');
+      return rows[0];
+    }
+
+    const acceptFriendRequest = id => setFriendStatus(id, 'accepted');
+    const declineFriendRequest = id => setFriendStatus(id, 'declined');
+
+    async function removeFriend(id) {
+      if (!id) throw new CloudError('Missing request id', 400, 'missing_id');
+      await rest('DELETE', '/rest/v1/friendships?id=eq.' + encodeURIComponent(id));
+      return true;
+    }
+
+    return {
+      baseUrl: baseUrl,
+      signUp: signUp,
+      signIn: signIn,
+      refreshSession: refreshSession,
+      restoreSession: restoreSession,
+      signOut: signOut,
+      getSession: getSession,
+      getMyProfile: getMyProfile,
+      updateProfile: updateProfile,
+      lookupPlayerId: lookupPlayerId,
+      pullStats: pullStats,
+      pushStats: pushStats,
+      listFriends: listFriends,
+      sendFriendRequest: sendFriendRequest,
+      acceptFriendRequest: acceptFriendRequest,
+      declineFriendRequest: declineFriendRequest,
+      removeFriend: removeFriend
+    };
+  }
+
+  const api = {
+    DEFAULT_URL: DEFAULT_URL,
+    DEFAULT_KEY: DEFAULT_KEY,
+    SESSION_KEY: SESSION_KEY,
+    STAT_KEYS: STAT_KEYS,
+    CloudError: CloudError,
+    createClient: createClient,
+    normalizePlayerId: normalizePlayerId,
+    pickStats: pickStats
+  };
+  root.DojoCloud = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
 (function () {
   'use strict';
 
   const MJ = window.MJ;
+  const cloud = window.DojoCloud.createClient();
   const root = document.getElementById('app');
   const hasPi = (typeof pi !== 'undefined' && pi && pi.state);
   const STAT_KEYS = ['handsPlayed', 'handsWon', 'selfDraws', 'bestFan', 'drillTotal', 'drillBest', 'quizTotal', 'quizCorrect', 'strategyTotal', 'strategyBest'];
@@ -4775,6 +5181,7 @@ html, body { font-size: 15.5px; }
     get ui() { return S; },
     get drills() { return D; },
     tileHTML,
+    cloud,
     actions: { newHand, userDiscard, handleUserClaim, userWin, userConcealedKong, userAddKong, showHint, setSetting, nextDrill, render }
   };
 })();
