@@ -3682,6 +3682,7 @@ html, body { font-size: 15.5px; }
       else patch[key] = num(localState[key]) + val;
       saveLocal(patch);
     }
+    scheduleStatsPush();
   }
 
   function setSetting(key, val) {
@@ -3709,6 +3710,74 @@ html, body { font-size: 15.5px; }
       const patch = {};
       for (const k of STAT_KEYS) patch[k] = 0;
       saveLocal(patch);
+    }
+    scheduleStatsPush();
+  }
+
+  /* ============================================================
+     Stats sync (task 5)
+     ============================================================ */
+
+  // Signed-in stats follow the profile: local keeps accumulating as the
+  // source of truth, every change schedules a fire-and-forget push (debounced,
+  // never blocking the game), and sign-in reconciles the device with the
+  // server. The merge rule (settled for task 5) is per-key max — all ten
+  // STAT_KEYS are monotonic counters, so the higher of local and server wins.
+  let statsPushTimer = null;
+  let statsPushPending = false;
+
+  function statsSyncActive() {
+    return !hasPi && !!S.authUser;
+  }
+
+  function mergeStats(a, b) {
+    const out = {};
+    for (const k of STAT_KEYS) out[k] = Math.max(num(a && a[k]), num(b && b[k]));
+    return out;
+  }
+
+  function scheduleStatsPush() {
+    if (!statsSyncActive()) return;
+    statsPushPending = true;
+    if (statsPushTimer) return;
+    statsPushTimer = setTimeout(flushStatsPush, 900);
+  }
+
+  function flushStatsPush() {
+    statsPushTimer = null;
+    if (!statsPushPending) return;
+    statsPushPending = false;
+    if (!statsSyncActive()) return;
+    const snapshot = {};
+    for (const k of STAT_KEYS) snapshot[k] = num(S.stats[k]);
+    cloud.pushStats(snapshot).catch(function () {
+      // Offline or transient: stay pending so the next stat change retries.
+      if (statsSyncActive()) statsPushPending = true;
+    });
+  }
+
+  function setLocalStats(st) {
+    for (const k of STAT_KEYS) S.stats[k] = num(st && st[k]);
+    if (hasLocal) {
+      const patch = {};
+      for (const k of STAT_KEYS) patch[k] = num(st && st[k]);
+      saveLocal(patch);
+    }
+  }
+
+  async function reconcileStats() {
+    if (!statsSyncActive()) return;
+    try {
+      const server = await cloud.pullStats();
+      if (!statsSyncActive()) return;
+      const merged = mergeStats(S.stats, server);
+      const localChanged = STAT_KEYS.some(k => S.stats[k] !== merged[k]);
+      const serverDiffers = STAT_KEYS.some(k => merged[k] !== num(server[k]));
+      if (localChanged) setLocalStats(merged);
+      if (serverDiffers) await cloud.pushStats(merged);
+      if (localChanged) render();
+    } catch (e) {
+      // Offline: keep local stats; the next change or sign-in retries.
     }
   }
 
@@ -5450,7 +5519,7 @@ html, body { font-size: 15.5px; }
     S.friendsLoading = false;
     S.friendsError = '';
     render();
-    if (S.authUser) loadOwnProfile();
+    if (S.authUser) { loadOwnProfile(); reconcileStats(); }
   }
 
   async function loadOwnProfile() {
@@ -5604,6 +5673,8 @@ html, body { font-size: 15.5px; }
     S.friendsData = null;
     S.friendsLoading = false;
     S.friendsError = '';
+    if (statsPushTimer) { clearTimeout(statsPushTimer); statsPushTimer = null; }
+    statsPushPending = false;
     render();
     cloud.signOut().catch(function () { /* offline: stored session already cleared */ });
   }
@@ -5812,7 +5883,7 @@ html, body { font-size: 15.5px; }
   cloud.restoreSession().then(function (session) {
     S.authUser = session && session.user ? session.user : null;
     render();
-    if (S.authUser) loadOwnProfile();
+    if (S.authUser) { loadOwnProfile(); reconcileStats(); }
   }).catch(function () { /* stay signed out */ });
 
   if (hasPi) {
@@ -5836,7 +5907,7 @@ html, body { font-size: 15.5px; }
     get drills() { return D; },
     tileHTML,
     cloud,
-    actions: { newHand, userDiscard, handleUserClaim, userWin, userConcealedKong, userAddKong, showHint, setSetting, nextDrill, render }
+    actions: { newHand, userDiscard, handleUserClaim, userWin, userConcealedKong, userAddKong, showHint, setSetting, nextDrill, bumpStat, render }
   };
 })();
 
