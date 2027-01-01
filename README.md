@@ -7,7 +7,7 @@ A self-contained practice site for Hong Kong mahjong: full four-player hands aga
 
 **Everything is in `index.html`** — HTML, CSS, JavaScript, SVG tiles, and the favicon are inline. There is no build step, no framework, no backend, and no external asset requests.
 
-Stats and settings are saved in the browser with `localStorage` when hosted outside Pi Roam. (Inside Pi Roam the widget keeps them in Pi's shared widget state instead.)
+Stats and settings are saved in the browser with `localStorage`.
 
 ## Brand & style
 
@@ -119,7 +119,7 @@ All three hosts support custom domains with automatic HTTPS:
 
 ## Updating the site later
 
-From Pi Roam, rebuild/copy the latest `index.html` into this folder, then redeploy:
+Update `index.html` and redeploy:
 
 - Vercel: `vercel --prod` (already linked; the live alias updates automatically)
 - Cloudflare Pages: drag the folder again, or `npx wrangler pages deploy . --project-name mahjong-dojo`

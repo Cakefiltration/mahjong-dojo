@@ -3249,12 +3249,10 @@ html, body { font-size: 15.5px; }
   const MJ = window.MJ;
   const cloud = window.DojoCloud.createClient();
   const root = document.getElementById('app');
-  const hasPi = (typeof pi !== 'undefined' && pi && pi.state);
   const STAT_KEYS = ['handsPlayed', 'handsWon', 'selfDraws', 'bestFan', 'drillTotal', 'drillBest', 'quizTotal', 'quizCorrect', 'strategyTotal', 'strategyBest'];
   const LS_KEY = 'mahjong-dojo-v1';
   let localState = {};
-  // Standalone hosting fallback: keep stats and settings in the browser when Pi's state bridge is absent.
-  const hasLocal = !hasPi && (function () {
+  const hasLocal = (function () {
     try {
       const k = '__mj_storage_test__';
       localStorage.setItem(k, '1');
@@ -3664,7 +3662,7 @@ html, body { font-size: 15.5px; }
   }
 
   /* ============================================================
-     Persistent state (pi.state when present)
+     Persistent state (localStorage cache)
      ============================================================ */
 
   function applyState(st) {
@@ -3680,19 +3678,7 @@ html, body { font-size: 15.5px; }
     val = val === undefined ? 1 : val;
     if (key === 'bestFan') S.stats.bestFan = Math.max(num(S.stats.bestFan), val);
     else S.stats[key] = num(S.stats[key]) + val;
-    if (hasPi) {
-      try {
-        pi.state.change(draft => {
-          if (key === 'bestFan') {
-            const prev = typeof draft.bestFan === 'number' ? draft.bestFan : 0;
-            draft.bestFan = Math.max(prev, val);
-          } else {
-            const prev = typeof draft[key] === 'number' ? draft[key] : 0;
-            draft[key] = prev + val;
-          }
-        }).catch(() => {});
-      } catch (e) { /* Pi unavailable */ }
-    } else if (hasLocal) {
+    if (hasLocal) {
       const patch = {};
       if (key === 'bestFan') patch.bestFan = Math.max(num(localState.bestFan), val);
       else patch[key] = num(localState[key]) + val;
@@ -3703,9 +3689,7 @@ html, body { font-size: 15.5px; }
 
   function setSetting(key, val) {
     S[key] = val;
-    if (hasPi) {
-      try { pi.state.change(draft => { draft[key] = val; }).catch(() => {}); } catch (e) { /* ignore */ }
-    } else if (hasLocal) {
+    if (hasLocal) {
       const patch = {};
       patch[key] = val;
       saveLocal(patch);
@@ -3714,15 +3698,7 @@ html, body { font-size: 15.5px; }
 
   function resetStats() {
     for (const k of STAT_KEYS) S.stats[k] = 0;
-    if (hasPi) {
-      try {
-        pi.state.change(draft => {
-          draft.handsPlayed = 0; draft.handsWon = 0; draft.selfDraws = 0; draft.bestFan = 0;
-          draft.drillTotal = 0; draft.drillBest = 0; draft.quizTotal = 0; draft.quizCorrect = 0;
-          draft.strategyTotal = 0; draft.strategyBest = 0;
-        }).catch(() => {});
-      } catch (e) { /* ignore */ }
-    } else if (hasLocal) {
+    if (hasLocal) {
       const patch = {};
       for (const k of STAT_KEYS) patch[k] = 0;
       saveLocal(patch);
@@ -3743,7 +3719,7 @@ html, body { font-size: 15.5px; }
   let statsPushPending = false;
 
   function statsSyncActive() {
-    return !hasPi && !!S.authUser;
+    return !!S.authUser;
   }
 
   function mergeStats(a, b) {
@@ -6085,15 +6061,6 @@ html, body { font-size: 15.5px; }
     render();
     if (S.authUser) { loadOwnProfile(); reconcileStats(); }
   }).catch(function () { /* stay signed out */ });
-
-  if (hasPi) {
-    try {
-      pi.state.watch(state => {
-        applyState(state);
-        render();
-      });
-    } catch (e) { /* standalone preview */ }
-  }
 
   // Warm a discard drill in the background so the first visit to Drills is instant.
   setTimeout(() => {

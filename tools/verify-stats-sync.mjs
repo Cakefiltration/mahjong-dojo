@@ -258,6 +258,9 @@ async function main() {
   server.close();
   try { fs.rmSync(userData, { recursive: true, force: true }); } catch { /* ignore */ }
 
+  // Reset account A's stats so later test runs start clean.
+  await admin('PATCH', `/rest/v1/stats?profile_id=eq.${userId}`, Object.fromEntries(STAT_KEYS.map(k => [k, 0])));
+
   console.log(`\n${failures === 0 ? 'All checks passed.' : failures + ' check(s) failed.'}`);
   process.exit(failures === 0 ? 0 : 1);
 }

@@ -169,7 +169,8 @@ async function main() {
   const profB = (await admin('GET', `/rest/v1/profiles?id=eq.${idB}&select=*`))[0];
   check('both test accounts have profiles with 8-char player IDs', /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/.test(profA.player_id) && /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/.test(profB.player_id), `${profA.player_id} / ${profB.player_id}`);
 
-  // Give B non-zero top stats so the friends list has something to show.
+  // Start both accounts from a clean slate (A zeroed, B with known top stats).
+  await admin('PATCH', `/rest/v1/stats?profile_id=eq.${idA}`, { handsPlayed: 0, handsWon: 0, selfDraws: 0, bestFan: 0, drillTotal: 0, drillBest: 0, quizTotal: 0, quizCorrect: 0, strategyTotal: 0, strategyBest: 0 });
   await admin('PATCH', `/rest/v1/stats?profile_id=eq.${idB}`, { handsPlayed: 42, handsWon: 17, bestFan: 6, drillTotal: 11, drillBest: 5 });
   // Clear any prior friendship between the two accounts.
   await admin('DELETE', `/rest/v1/friendships?or=(user_a.eq.${idA},user_a.eq.${idB},user_b.eq.${idA},user_b.eq.${idB})`);
