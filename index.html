@@ -1202,6 +1202,55 @@ button.tile:disabled { cursor: default; }
 .settings-pop .setting-row { padding: 9px 0; }
 .settings-pop .btn { width: 100%; margin-top: 11px; }
 
+/* ---------------- Auth (sign in / create account) ---------------- */
+
+.auth-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(var(--black-rgb), 0.72); }
+.auth-modal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 71;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  background: linear-gradient(165deg, var(--drill-hi) 0%, var(--drill-lo) 100%);
+  border: 1px solid rgba(var(--brass-rgb), 0.38);
+  border-radius: 20px;
+  padding: 20px 20px 18px;
+  box-shadow: 0 24px 60px rgba(var(--black-rgb), 0.7), inset 0 1px 0 rgba(var(--white-rgb), 0.1);
+  animation: authIn 0.18s ease both;
+}
+@keyframes authIn { from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.auth-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+.auth-head .pop-title { margin-bottom: 0; }
+.auth-close { width: 30px; height: 30px; }
+.auth-close svg { width: 14px; height: 14px; }
+.auth-lede { margin: 6px 0 14px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.auth-form { display: flex; flex-direction: column; gap: 11px; }
+.auth-field { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); font-weight: 700; }
+.auth-field em { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--dim); font-weight: 400; font-size: 11px; margin-left: 4px; }
+.auth-field input { width: 100%; min-width: 0; background: rgba(var(--black-rgb), 0.3); border: 1px solid var(--line-2); border-radius: 12px; padding: 11px 13px; color: var(--porcelain); font-family: inherit; font-size: 14.5px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.auth-field input:focus { outline: none; border-color: rgba(var(--brass-rgb), 0.55); box-shadow: 0 0 0 3px rgba(var(--brass-rgb), 0.12); }
+.auth-field input::placeholder { color: var(--dim); }
+.auth-error, .auth-notice { border-radius: 12px; padding: 9px 12px; font-size: 13px; line-height: 1.45; color: var(--porcelain); }
+.auth-error { background: rgba(var(--red-rgb), 0.16); border: 1px solid rgba(var(--red-rgb), 0.45); }
+.auth-notice { background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.4); }
+.auth-submit { width: 100%; margin-top: 2px; }
+.auth-switch { margin-top: 13px; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--dim); }
+.link-btn { background: none; border: 0; padding: 0; color: var(--brass); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(var(--brass-rgb), 0.45); text-underline-offset: 3px; }
+.link-btn:hover { color: var(--porcelain); }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.pop-sep { height: 1px; margin: 12px 0 11px; background: rgba(var(--white-rgb), 0.07); }
+.account-email { display: block; font-size: 13px; color: var(--porcelain); overflow-wrap: anywhere; }
+.account-sub { display: block; font-size: 11.5px; color: var(--dim); margin: 2px 0 4px; }
+.auth-actions .btn { margin-top: 8px; }
+
+@media (max-width: 520px) {
+  .auth-modal { padding: 16px 15px 14px; }
+  .auth-field input { font-size: 16px; }
+}
+
 /* ---------------- Narrow panes: two rows of larger tiles ---------------- */
 
 @container (max-width: 560px) {
@@ -3115,6 +3164,13 @@ html, body { font-size: 15.5px; }
     coach: true,
     minFanOn: true,
     showSettings: false,
+    showAuth: false,
+    authMode: 'signin',
+    authBusy: false,
+    authError: '',
+    authNotice: '',
+    authForm: { email: '', password: '', name: '' },
+    authUser: null,
     glossQuery: '',
     glossCat: 'all',
     strategyId: null,
@@ -4069,12 +4125,59 @@ html, body { font-size: 15.5px; }
     const row = (action, title, sub, on) => '<button class="setting-row" data-action="' + action + '">' +
       '<span class="setting-copy">' + title + '<small>' + sub + '</small></span>' +
       '<span class="switch ' + (on ? 'on' : '') + '"></span></button>';
+    const account = S.authUser
+      ? '<div class="pop-title">Account</div>' +
+        '<span class="account-email">' + esc(S.authUser.email) + '</span>' +
+        '<span class="account-sub">Signed in — stats follow this profile.</span>' +
+        '<button class="btn ghost sm" data-action="sign-out">Sign out</button>'
+      : '<div class="pop-title">Account</div>' +
+        '<span class="account-sub">Save your stats, get a player ID and add friends.</span>' +
+        '<div class="auth-actions">' +
+          '<button class="btn primary sm" data-action="open-auth" data-mode="signin">Sign in</button>' +
+          '<button class="btn ghost sm" data-action="open-auth" data-mode="signup">Create account</button>' +
+        '</div>';
     return '<aside class="settings-pop" aria-label="Table settings">' +
       '<div class="pop-title">Table settings</div>' +
       row('toggle-coach', 'Coach hints', 'Show hand shape and the Hint button', S.coach) +
       row('toggle-minfan', '3-fan minimum', 'Off = casual 1-fan minimum', S.minFanOn) +
       '<button class="btn ghost sm" data-action="reset-stats">' + ICON.refresh + ' Reset practice stats</button>' +
+      '<div class="pop-sep"></div>' +
+      account +
     '</aside>';
+  }
+
+  function renderAuthModal() {
+    if (!S.showAuth) return '';
+    const signingUp = S.authMode === 'signup';
+    const title = signingUp ? 'Create account' : 'Sign in';
+    return '<div class="auth-backdrop" data-action="close-auth"></div>' +
+      '<div class="auth-modal" role="dialog" aria-modal="true" aria-label="' + title + '">' +
+        '<div class="auth-head">' +
+          '<div class="pop-title">' + title + '</div>' +
+          '<button class="icon-btn auth-close" type="button" data-action="close-auth" aria-label="Close">' + ICON.x + '</button>' +
+        '</div>' +
+        '<p class="auth-lede">' + (signingUp
+          ? 'Save your stats, get a player ID and keep up with friends on any device.'
+          : 'Welcome back — your stats and friends follow your profile.') + '</p>' +
+        '<form class="auth-form" data-auth-form novalidate>' +
+          '<label class="auth-field"><span>Email</span>' +
+            '<input id="auth-email" name="email" type="email" inputmode="email" autocomplete="email" value="' + esc(S.authForm.email) + '" placeholder="you@example.com"></label>' +
+          (signingUp
+            ? '<label class="auth-field"><span>Display name<em>optional</em></span>' +
+                '<input id="auth-name" name="name" type="text" maxlength="24" autocomplete="nickname" value="' + esc(S.authForm.name) + '" placeholder="Player"></label>'
+            : '') +
+          '<label class="auth-field"><span>Password</span>' +
+            '<input id="auth-password" name="password" type="password" autocomplete="' + (signingUp ? 'new-password' : 'current-password') + '" value="' + esc(S.authForm.password) + '" placeholder="' + (signingUp ? 'At least 6 characters' : 'Your password') + '"></label>' +
+          (S.authError ? '<div class="auth-error" role="alert">' + esc(S.authError) + '</div>' : '') +
+          (S.authNotice ? '<div class="auth-notice" role="status">' + esc(S.authNotice) + '</div>' : '') +
+          '<button class="btn primary auth-submit" type="submit"' + (S.authBusy ? ' disabled' : '') + '>' +
+            (S.authBusy ? (signingUp ? 'Creating account…' : 'Signing in…') : title) +
+          '</button>' +
+        '</form>' +
+        '<div class="auth-switch">' + (signingUp
+          ? 'Already have an account? <button class="link-btn" type="button" data-action="auth-switch" data-mode="signin">Sign in</button>'
+          : 'New here? <button class="link-btn" type="button" data-action="auth-switch" data-mode="signup">Create an account</button>') + '</div>' +
+      '</div>';
   }
 
   const FAN_GUIDE = [
@@ -5021,11 +5124,117 @@ html, body { font-size: 15.5px; }
     else if (S.mode === 'drills') body = renderDrills();
     else if (S.mode === 'glossary') body = renderGlossary();
     else body = renderGuide();
-    const html = renderHeader() + '<main>' + body + '</main>';
+    const html = renderHeader() + '<main>' + body + '</main>' + renderAuthModal();
     if (html === lastHTML) return;
     lastHTML = html;
     root.innerHTML = html;
     if (S.mode === 'drills' && D[S.drillMode] && !D[S.drillMode].current) ensureCurrentDrill();
+  }
+
+  /* ============================================================
+     Auth flows (sign in / create account / sign out)
+     ============================================================ */
+
+  function blankAuthForm() { return { email: '', password: '', name: '' }; }
+
+  function focusAuth() {
+    const el = document.getElementById(S.authMode === 'signup' ? 'auth-name' : 'auth-email');
+    if (el) { try { el.focus(); } catch (e) { /* ignore */ } }
+  }
+
+  function openAuth(mode) {
+    S.showAuth = true;
+    S.showSettings = false;
+    S.authMode = mode === 'signup' ? 'signup' : 'signin';
+    S.authBusy = false;
+    S.authError = '';
+    S.authNotice = '';
+    S.authForm = blankAuthForm();
+    render();
+    focusAuth();
+  }
+
+  function closeAuth() {
+    if (!S.showAuth) return;
+    S.showAuth = false;
+    S.authBusy = false;
+    S.authError = '';
+    S.authNotice = '';
+    S.authForm = blankAuthForm();
+    render();
+  }
+
+  function authErrorMessage(err) {
+    const code = err && err.code;
+    const msg = (err && err.message) || 'Something went wrong — try again.';
+    if (code === 'invalid_credentials' || code === 'invalid_grant') return 'Incorrect email or password.';
+    if (code === 'user_already_exists' || code === 'email_exists' || /already.+regist/i.test(msg)) return 'That email is already registered — sign in instead.';
+    if (code === 'weak_password') return /password/i.test(msg) ? msg : 'Password must be at least 6 characters.';
+    if (code === 'invalid_email' || /invalid email/i.test(msg)) return 'Enter a valid email address.';
+    if (code === 'network_error' || code === 'no_fetch') return 'Network unavailable — check your connection and try again.';
+    if (code === 'over_request_rate_limit' || code === 'rate_limit_exceeded' || /rate limit/i.test(msg)) return 'Too many attempts — wait a moment and try again.';
+    return msg;
+  }
+
+  function finishAuth(session) {
+    S.authUser = session && session.user ? { id: session.user.id, email: session.user.email } : null;
+    S.showAuth = false;
+    S.authBusy = false;
+    S.authError = '';
+    S.authNotice = '';
+    S.authForm = blankAuthForm();
+    render();
+  }
+
+  async function submitAuth() {
+    if (S.authBusy) return;
+    const emailEl = document.getElementById('auth-email');
+    const passEl = document.getElementById('auth-password');
+    const nameEl = document.getElementById('auth-name');
+    const email = emailEl ? emailEl.value : S.authForm.email;
+    const password = passEl ? passEl.value : S.authForm.password;
+    const name = nameEl ? nameEl.value : S.authForm.name;
+    S.authForm = { email: email, password: password, name: name };
+    const signingUp = S.authMode === 'signup';
+    if (!email.trim()) { S.authError = 'Enter your email address.'; render(); focusAuth(); return; }
+    if (!password) { S.authError = 'Enter your password.'; render(); focusAuth(); return; }
+    if (signingUp && password.length < 6) { S.authError = 'Password must be at least 6 characters.'; render(); focusAuth(); return; }
+    S.authBusy = true;
+    S.authError = '';
+    S.authNotice = '';
+    render();
+    try {
+      if (signingUp) {
+        const res = await cloud.signUp({ email: email, password: password, name: name });
+        if (res && res.session) {
+          finishAuth(res.session);
+        } else {
+          S.authBusy = false;
+          S.authMode = 'signin';
+          S.authForm = { email: email, password: '', name: '' };
+          S.authNotice = 'Check your email to confirm your account, then sign in.';
+          S.authError = '';
+          render();
+          focusAuth();
+        }
+      } else {
+        const session = await cloud.signIn({ email: email, password: password });
+        finishAuth(session);
+      }
+    } catch (err) {
+      S.authBusy = false;
+      S.authError = authErrorMessage(err);
+      render();
+      focusAuth();
+    }
+  }
+
+  function doSignOut() {
+    S.authUser = null;
+    S.authError = '';
+    S.authNotice = '';
+    render();
+    cloud.signOut().catch(function () { /* offline: stored session already cleared */ });
   }
 
   function handleClick(e) {
@@ -5079,6 +5288,22 @@ html, body { font-size: 15.5px; }
         S.showSettings = !S.showSettings;
         render();
         break;
+      case 'open-auth':
+        openAuth(ds.mode);
+        break;
+      case 'close-auth':
+        closeAuth();
+        break;
+      case 'auth-switch':
+        S.authMode = ds.mode === 'signup' ? 'signup' : 'signin';
+        S.authError = '';
+        S.authNotice = '';
+        render();
+        focusAuth();
+        break;
+      case 'sign-out':
+        doSignOut();
+        break;
       case 'toggle-coach':
         setSetting('coach', !S.coach);
         render();
@@ -5129,6 +5354,8 @@ html, body { font-size: 15.5px; }
   }
 
   function handleKey(e) {
+    if (S.showAuth && e.key === 'Escape') { closeAuth(); return; }
+    if (S.showAuth) return;
     if (S.mode !== 'drills') return;
     const tag = e.target && e.target.tagName ? e.target.tagName : '';
     if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
@@ -5151,15 +5378,35 @@ html, body { font-size: 15.5px; }
 
   root.addEventListener('click', handleClick);
   root.addEventListener('input', function (e) {
-    if (e.target && e.target.id === 'gloss-search') {
-      S.glossQuery = e.target.value;
+    const t = e.target;
+    if (!t || !t.id) return;
+    if (t.id === 'gloss-search') {
+      S.glossQuery = t.value;
       updateGlossaryList();
+    } else if (t.id === 'auth-email') {
+      S.authForm.email = t.value;
+    } else if (t.id === 'auth-password') {
+      S.authForm.password = t.value;
+    } else if (t.id === 'auth-name') {
+      S.authForm.name = t.value;
+    }
+  });
+  root.addEventListener('submit', function (e) {
+    if (e.target && e.target.closest && e.target.closest('[data-auth-form]')) {
+      e.preventDefault();
+      submitAuth();
     }
   });
   document.addEventListener('keydown', handleKey);
 
   if (hasLocal) applyState(localState);
   newHand();
+
+  // Restore a saved session without blocking the table; offline play stays signed out.
+  cloud.restoreSession().then(function (session) {
+    S.authUser = session && session.user ? session.user : null;
+    render();
+  }).catch(function () { /* stay signed out */ });
 
   if (hasPi) {
     try {
