@@ -64,7 +64,7 @@ if (okQuiz < 18) fail('generateWaitQuiz returned null too often: ' + okQuiz + '/
 //    entry carries a non-empty tone-marked pinyin.
 const glossCount = (appSrc.match(/\{\s*zh:\s*'([^']+)'/g) || []).length;
 const fanCount = (appSrc.match(/\{\s*fan:\s*'[^']+',\s*zh:\s*'([^']+)'/g) || []).length;
-if (glossCount !== 58) fail('GLOSSARY should have 58 entries, found ' + glossCount);
+if (glossCount !== 59) fail('GLOSSARY should have 59 entries, found ' + glossCount);
 if (fanCount !== 32) fail('FAN_GUIDE should have 32 entries, found ' + fanCount);
 for (const m of appSrc.matchAll(/\{[^{}]*\}/g)) {
   const block = m[0];

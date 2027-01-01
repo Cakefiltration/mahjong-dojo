@@ -1409,7 +1409,7 @@ html, body { font-size: 15.5px; }
 .brand-name { font-size: 26px; }
 .brand-sub { font-size: 11px; letter-spacing: 0.16em; opacity: 1; }
 .brand-mark { font-size: 27px; }
-.tab { font-size: 14.5px; padding: 9px 18px; }
+.tab { font-size: 14.5px; padding: 9px 16px; }
 .tab .tab-zh { font-size: 11.5px; opacity: 0.72; }
 .stat-pill { font-size: 12px; padding: 8px 12px; }
 .stat-pill b { font-size: 16px; }
@@ -1859,6 +1859,112 @@ html, body { font-size: 15.5px; }
   .act-detail { font-size: 11px; }
 }
 
+
+/* ---------------- Identity chip, emblem & profile ---------------- */
+
+.emblem {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 32px;
+  border-radius: 7px;
+  background: linear-gradient(155deg, var(--tile-ivory-hi) 0%, var(--tile-ivory-mid2) 55%, var(--tile-ivory-lo2) 100%);
+  box-shadow: 0 2px 0 var(--tile-back-hi), inset 0 1px 0 rgba(var(--white-rgb), 0.9);
+  font-family: var(--zh);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+.emblem.lg { width: 86px; height: 108px; border-radius: 16px; font-size: 56px; box-shadow: 0 6px 0 var(--tile-back-hi), 0 14px 30px rgba(var(--black-rgb), 0.45), inset 0 1px 0 rgba(var(--white-rgb), 0.95); }
+.emblem.md { width: 36px; height: 46px; border-radius: 9px; font-size: 24px; }
+
+.id-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px 4px 4px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-2);
+  background: rgba(var(--white-rgb), 0.04);
+  color: var(--porcelain);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+  flex: 0 0 auto;
+}
+.id-chip:hover { border-color: rgba(var(--brass-rgb), 0.45); background: rgba(var(--brass-rgb), 0.08); color: var(--brass); }
+.id-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.id-chip .emblem { width: 22px; height: 26px; border-radius: 5px; font-size: 15px; }
+.id-chip .id-chip-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+.profile-grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 14px; align-items: start; }
+.profile-card { border: 1px solid var(--line-2); border-radius: 18px; background: rgba(var(--black-rgb), 0.18); padding: 18px; min-width: 0; }
+.profile-card h2 { font-family: var(--serif); font-size: 21px; font-weight: 700; margin: 0 0 10px; color: var(--porcelain); }
+.profile-top { display: flex; gap: 16px; align-items: flex-start; }
+.profile-main { min-width: 0; flex: 1; }
+.profile-name { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.15; color: var(--porcelain); overflow-wrap: anywhere; }
+.profile-idrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+.profile-idlabel { font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass); font-weight: 700; }
+.profile-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; letter-spacing: 0.08em; color: var(--porcelain); background: rgba(var(--black-rgb), 0.28); border: 1px solid var(--line-2); border-radius: 8px; padding: 4px 8px; }
+.profile-bio { margin: 10px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.profile-bio.empty { color: var(--dim); font-style: italic; }
+.profile-actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.profile-note { color: var(--dim); font-size: 13px; line-height: 1.5; margin: 0; }
+.profile-form { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.profile-form textarea { width: 100%; min-width: 0; background: rgba(var(--black-rgb), 0.3); border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 13px; color: var(--porcelain); font-family: inherit; font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; line-height: 1.45; resize: vertical; min-height: 74px; }
+.profile-form textarea:focus { outline: none; border-color: rgba(var(--brass-rgb), 0.55); box-shadow: 0 0 0 3px rgba(var(--brass-rgb), 0.12); }
+.profile-form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.profile-saved { color: var(--jade); font-size: 12.5px; margin-top: 8px; }
+.profile-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.pstat { border: 1px solid var(--line-2); border-radius: 13px; background: rgba(var(--white-rgb), 0.04); padding: 10px 12px; min-width: 0; }
+.pstat .plabel { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.pstat .pval { font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--porcelain); line-height: 1.1; margin-top: 4px; }
+.pstat .pval small { font-family: var(--sans); font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.pstat.gold .pval { color: var(--brass); }
+.pstat .psub { font-size: 11.5px; color: var(--dim); margin-top: 3px; line-height: 1.35; }
+.profile-friends { grid-column: 1 / -1; }
+.friend-row { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-top: 1px solid rgba(var(--white-rgb), 0.06); }
+.friend-row:first-of-type { border-top: 0; padding-top: 2px; }
+.friend-main { min-width: 0; flex: 1; }
+.friend-name { font-size: 14.5px; font-weight: 650; color: var(--porcelain); overflow-wrap: anywhere; }
+.friend-meta { font-size: 12px; color: var(--dim); margin-top: 2px; line-height: 1.4; overflow-wrap: anywhere; }
+.friend-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.06em; }
+.profile-signedout { max-width: 560px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 20px 24px; }
+.profile-signedout h2 { font-family: var(--serif); font-size: 22px; font-weight: 700; margin: 4px 0 0; color: var(--porcelain); }
+.profile-signedout p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; max-width: 420px; }
+.profile-signedout-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.profile-signedout .brand-mark { transform: rotate(3deg); }
+
+@media (max-width: 720px) {
+  .profile-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-card { padding: 15px 14px; }
+}
+
+@media (max-width: 390px) {
+  .emblem.lg { width: 68px; height: 86px; border-radius: 13px; font-size: 44px; }
+  .profile-top { gap: 12px; }
+  .profile-name { font-size: 22px; }
+  .profile-stats-grid { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+}
+
+@media (min-width: 1021px) {
+  .topbar { gap: 12px; }
+  .brand { gap: 10px; }
+  .brand-name { font-size: 24px; }
+  .tabs { gap: 2px; padding: 3px; }
+  .tab { padding: 9px 10px; }
+}
+
+@media (max-width: 360px) {
+  .tabs { gap: 2px; padding: 3px; }
+  .tab { padding: 7px 9px; font-size: 11.5px; }
+  .id-chip { padding: 3px 8px 3px 4px; gap: 5px; font-size: 11px; }
+  .id-chip .emblem { width: 20px; height: 24px; font-size: 13px; }
+}
 
 </style>
 </head>
@@ -3171,6 +3277,18 @@ html, body { font-size: 15.5px; }
     authNotice: '',
     authForm: { email: '', password: '', name: '' },
     authUser: null,
+    profile: null,
+    profileLoading: false,
+    profileError: '',
+    showProfileEdit: false,
+    profileSaving: false,
+    profileForm: { name: '', bio: '' },
+    profileErr: '',
+    profileSaved: false,
+    copiedId: false,
+    friendsData: null,
+    friendsLoading: false,
+    friendsError: '',
     glossQuery: '',
     glossCat: 'all',
     strategyId: null,
@@ -4101,6 +4219,35 @@ html, body { font-size: 15.5px; }
   }
 
   /* ============================================================
+     Emblem (seeded from the player ID)
+     ============================================================ */
+
+  // Recipe (settled task 4): 8 tile glyphs x 4 ink colours taken from the
+  // existing TILE tokens, seeded by profiles.emblem_seed.
+  //   glyph = GLYPHS[seed % 8]   ink = INKS[floor(seed / 8) % 4]
+  const EMBLEM_GLYPHS = ['中', '發', '白', '東', '南', '西', '北', '萬'];
+  const EMBLEM_INKS = [TILE.red, TILE.green, TILE.blue, TILE.gold];
+
+  function emblemSeedFor(profile) {
+    if (profile && typeof profile.emblem_seed === 'number' && profile.emblem_seed > 0) return profile.emblem_seed;
+    const code = profile && profile.player_id ? String(profile.player_id) : '';
+    let h = 0;
+    for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) >>> 0;
+    return h & 0x7fffffff;
+  }
+  function emblemFor(profile) {
+    const seed = emblemSeedFor(profile);
+    return {
+      glyph: EMBLEM_GLYPHS[seed % EMBLEM_GLYPHS.length],
+      ink: EMBLEM_INKS[Math.floor(seed / EMBLEM_GLYPHS.length) % EMBLEM_INKS.length]
+    };
+  }
+  function emblemHTML(profile, cls) {
+    const e = emblemFor(profile);
+    return '<span class="emblem' + (cls ? ' ' + cls : '') + '" aria-hidden="true" style="color:' + e.ink + '">' + e.glyph + '</span>';
+  }
+
+  /* ============================================================
      Rendering — header, settings, guide
      ============================================================ */
 
@@ -4112,10 +4259,11 @@ html, body { font-size: 15.5px; }
         '<div class="brand-mark"><span>中</span></div>' +
         '<div><div class="brand-name">Mahjong Dojo</div><div class="brand-sub">Hong Kong Old Style · 香港麻雀</div></div>' +
       '</div>' +
-      '<nav class="tabs" aria-label="Sections">' + tab('play', 'Play', '實戰') + tab('drills', 'Drills', '練習') + tab('guide', 'Guide', '指南') + tab('glossary', 'Terms', '術語') + '</nav>' +
+      '<nav class="tabs" aria-label="Sections">' + tab('play', 'Play', '實戰') + tab('drills', 'Drills', '練習') + tab('guide', 'Guide', '指南') + tab('glossary', 'Terms', '術語') + tab('profile', 'Profile', '個人') + '</nav>' +
       '<div class="top-right">' +
         '<div class="stat-pill" title="Hands you have won"><b>' + st.handsWon + '</b> wins</div>' +
         '<div class="stat-pill gold" title="Your best hand so far"><b>' + st.bestFan + '</b> fan best</div>' +
+        (S.profile ? '<button class="id-chip" data-action="mode" data-mode="profile" title="Open your profile — player ID ' + esc(S.profile.player_id) + '">' + emblemHTML(S.profile) + '<span class="id-chip-code">' + esc(S.profile.player_id) + '</span></button>' : '') +
         '<button class="icon-btn" data-action="settings" aria-label="Table settings" title="Table settings">' + ICON.gear + '</button>' +
       '</div>' +
     '</header>' + (S.showSettings ? renderSettings() : '');
@@ -4283,7 +4431,8 @@ html, body { font-size: 15.5px; }
     { zh: '打牌', py: 'dǎ pái', en: 'Play a tile', cat: 'site', def: 'Discard a tile from your hand.' },
     { zh: '指南', py: 'zhǐ nán', en: 'Guide', cat: 'site', def: 'Tab label: rules, strategies and the fan reference.' },
     { zh: '術語', py: 'shù yǔ', en: 'Terminology', cat: 'site', def: 'Tab label: this library.' },
-    { zh: '策略', py: 'cè lüè', en: 'Strategy', cat: 'site', def: 'Tab label: the strategy cards and strategy drills.' }
+    { zh: '策略', py: 'cè lüè', en: 'Strategy', cat: 'site', def: 'Tab label: the strategy cards and strategy drills.' },
+    { zh: '個人', py: 'gè rén', en: 'Profile', cat: 'site', def: 'Tab label: your player profile — emblem, name, bio, player ID, stats and friends.' }
   ];
 
   const STRATEGIES = [
@@ -4411,6 +4560,112 @@ html, body { font-size: 15.5px; }
   function updateGlossaryList() {
     const box = document.getElementById('gloss-results');
     if (box) box.innerHTML = glossaryResultsHTML();
+  }
+
+  /* ============================================================
+     Profile tab
+     ============================================================ */
+
+  function profileStatsHTML() {
+    const st = S.stats;
+    const winRate = pct(st.handsWon, st.handsPlayed);
+    const acc = (best, total) => { const p = pct(best, total); return p === null ? '—' : p + '%'; };
+    const card = (label, val, sub, gold) => '<div class="pstat' + (gold ? ' gold' : '') + '"><div class="plabel">' + label + '</div><div class="pval">' + val + '</div>' + (sub ? '<div class="psub">' + sub + '</div>' : '') + '</div>';
+    return '<div class="profile-stats-grid">' +
+      card('Hands played', st.handsPlayed, 'full hands at the table') +
+      card('Hands won', st.handsWon, st.handsWon + ' of ' + st.handsPlayed + ' hands') +
+      card('Win rate', winRate === null ? '—' : winRate + '<small>%</small>', 'hands won / hands played', true) +
+      card('Self draws', st.selfDraws, 'wins on your own draw') +
+      card('Best fan', st.bestFan, 'highest-scoring hand', true) +
+      card('Discard drills', st.drillTotal, st.drillBest + ' optimal · ' + acc(st.drillBest, st.drillTotal)) +
+      card('Wait quiz', st.quizTotal, st.quizCorrect + ' correct · ' + acc(st.quizCorrect, st.quizTotal)) +
+      card('Strategy drills', st.strategyTotal, st.strategyBest + ' optimal · ' + acc(st.strategyBest, st.strategyTotal)) +
+    '</div>';
+  }
+
+  function renderProfileCard() {
+    const p = S.profile;
+    if (!p) {
+      if (S.profileError) {
+        return '<div class="profile-card profile-signedout"><h2>Could not load your profile</h2><p>' + esc(S.profileError) + '</p>' +
+          '<div class="profile-signedout-actions"><button class="btn primary sm" data-action="profile-retry">Try again</button></div></div>';
+      }
+      return '<div class="profile-card profile-signedout"><h2>Loading your profile…</h2><p>One moment while we fetch your player card.</p></div>';
+    }
+    const editing = S.showProfileEdit;
+    const bio = p.bio ? '<p class="profile-bio">' + esc(p.bio) + '</p>' : '<p class="profile-bio empty">No bio yet — add a line about your game.</p>';
+    const idRow = '<div class="profile-idrow">' +
+      '<span class="profile-idlabel">Player ID</span>' +
+      '<code class="profile-code">' + esc(p.player_id) + '</code>' +
+      '<button class="btn ghost sm" data-action="copy-id" aria-label="Copy player ID">' + (S.copiedId ? ICON.check + ' Copied' : 'Copy') + '</button>' +
+    '</div>';
+    const editArea = editing
+      ? '<form class="profile-form" data-profile-form novalidate>' +
+          '<label class="auth-field"><span>Display name</span><input id="profile-name" name="name" type="text" maxlength="24" autocomplete="nickname" value="' + esc(S.profileForm.name) + '"></label>' +
+          '<label class="auth-field"><span>Bio<em>160 characters, 3 lines max</em></span><textarea id="profile-bio" name="bio" rows="3" maxlength="160">' + esc(S.profileForm.bio) + '</textarea></label>' +
+          (S.profileErr ? '<div class="auth-error" role="alert">' + esc(S.profileErr) + '</div>' : '') +
+          '<div class="profile-form-actions">' +
+            '<button class="btn primary sm" type="submit"' + (S.profileSaving ? ' disabled' : '') + '>' + (S.profileSaving ? 'Saving…' : 'Save profile') + '</button>' +
+            '<button class="btn ghost sm" type="button" data-action="profile-edit-cancel">Cancel</button>' +
+          '</div>' +
+        '</form>'
+      : '<div class="profile-actions"><button class="btn ghost sm" data-action="profile-edit">Edit profile</button></div>' +
+        (S.profileSaved ? '<div class="profile-saved" role="status">Profile saved.</div>' : '');
+    return '<div class="profile-card">' +
+      '<div class="profile-top">' + emblemHTML(p, 'lg') +
+        '<div class="profile-main">' +
+          '<div class="profile-name">' + esc(p.name || 'Player') + '</div>' +
+          idRow + bio +
+        '</div>' +
+      '</div>' + editArea +
+    '</div>';
+  }
+
+  function renderFriendsCard() {
+    let inner;
+    if (S.friendsError) inner = '<p class="profile-note">' + esc(S.friendsError) + '</p>';
+    else if (!S.friendsData) inner = '<p class="profile-note">Loading friends…</p>';
+    else if (!S.friendsData.friends.length) inner = '<p class="profile-note">No friends yet. Friends you add by player ID will show up here with their top stats.</p>';
+    else inner = S.friendsData.friends.map(function (f) {
+      const pl = f.player || { player_id: '', name: 'Player', emblem_seed: 0 };
+      const st = f.stats || {};
+      const wr = pct(st.handsWon, st.handsPlayed);
+      return '<div class="friend-row">' + emblemHTML(pl, 'md') +
+        '<div class="friend-main">' +
+          '<div class="friend-name">' + esc(pl.name || 'Player') + '</div>' +
+          '<div class="friend-meta"><span class="friend-code">' + esc(pl.player_id || '') + '</span> · ' + (st.handsPlayed || 0) + ' hands · ' + (wr === null ? '—' : wr + '%') + ' win · best ' + (st.bestFan || 0) + ' fan</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="profile-card profile-friends"><h2>Friends</h2>' + inner + '</div>';
+  }
+
+  function renderProfile() {
+    const head = '<div class="page-head"><div>' +
+        '<div class="eyebrow">PLAYER PROFILE · 個人</div>' +
+        '<h1>Your player card.<br><em>Watch your progress.</em></h1>' +
+        '<p class="lede">Your name, bio, unique player ID and career stats — plus the friends you keep up with.</p>' +
+      '</div></div>';
+    if (!S.authUser) {
+      return '<section class="view profile-view">' + head +
+        '<div class="profile-card profile-signedout">' +
+          '<div class="brand-mark"><span>中</span></div>' +
+          '<h2>Save your progress</h2>' +
+          '<p>Sign in or create a free profile to pin your stats to a unique player ID, show off your player card and add friends. You can keep playing as a guest — an account is never required to sit at the table.</p>' +
+          '<div class="profile-signedout-actions">' +
+            '<button class="btn primary sm" data-action="open-auth" data-mode="signin">Sign in</button>' +
+            '<button class="btn ghost sm" data-action="open-auth" data-mode="signup">Create account</button>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
+    }
+    return '<section class="view profile-view">' + head +
+      '<div class="profile-grid">' +
+        renderProfileCard() +
+        '<div class="profile-card"><h2>Stats</h2>' + profileStatsHTML() + '</div>' +
+        renderFriendsCard() +
+      '</div>' +
+    '</section>';
   }
 
   function renderGuide() {
@@ -5123,6 +5378,7 @@ html, body { font-size: 15.5px; }
     if (S.mode === 'play') body = renderPlay();
     else if (S.mode === 'drills') body = renderDrills();
     else if (S.mode === 'glossary') body = renderGlossary();
+    else if (S.mode === 'profile') body = renderProfile();
     else body = renderGuide();
     const html = renderHeader() + '<main>' + body + '</main>' + renderAuthModal();
     if (html === lastHTML) return;
@@ -5183,7 +5439,112 @@ html, body { font-size: 15.5px; }
     S.authError = '';
     S.authNotice = '';
     S.authForm = blankAuthForm();
+    S.profile = null;
+    S.profileLoading = false;
+    S.profileError = '';
+    S.showProfileEdit = false;
+    S.profileErr = '';
+    S.profileSaved = false;
+    S.copiedId = false;
+    S.friendsData = null;
+    S.friendsLoading = false;
+    S.friendsError = '';
     render();
+    if (S.authUser) loadOwnProfile();
+  }
+
+  async function loadOwnProfile() {
+    if (!S.authUser) { S.profile = null; S.profileLoading = false; return; }
+    S.profileLoading = true;
+    S.profileError = '';
+    try {
+      const p = await cloud.getMyProfile();
+      if (!S.authUser) return;
+      S.profile = p;
+      S.profileLoading = false;
+      render();
+      loadFriends();
+    } catch (err) {
+      if (!S.authUser) return;
+      S.profileLoading = false;
+      S.profileError = authErrorMessage(err);
+      render();
+    }
+  }
+
+  async function loadFriends() {
+    if (!S.authUser) { S.friendsData = null; return; }
+    S.friendsLoading = true;
+    S.friendsError = '';
+    try {
+      const data = await cloud.listFriends();
+      if (!S.authUser) return;
+      S.friendsData = data;
+    } catch (err) {
+      if (!S.authUser) return;
+      S.friendsError = authErrorMessage(err);
+    }
+    S.friendsLoading = false;
+    render();
+  }
+
+  function copyPlayerId() {
+    const id = S.profile && S.profile.player_id;
+    if (!id) return;
+    const done = function () {
+      S.copiedId = true;
+      render();
+      setTimeout(function () { if (S.copiedId) { S.copiedId = false; render(); } }, 1600);
+    };
+    const fallback = function () {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = id;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) { /* clipboard blocked */ }
+      done();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(id).then(done, fallback);
+    } else fallback();
+  }
+
+  async function submitProfileForm() {
+    if (S.profileSaving) return;
+    const nameEl = document.getElementById('profile-name');
+    const bioEl = document.getElementById('profile-bio');
+    const name = nameEl ? nameEl.value : S.profileForm.name;
+    const bio = bioEl ? bioEl.value : S.profileForm.bio;
+    S.profileForm = { name: name, bio: bio };
+    const trimmed = name.replace(/\s+/g, ' ').trim();
+    if (!trimmed) { S.profileErr = 'Display name cannot be empty.'; render(); return; }
+    if (trimmed.length > 24) { S.profileErr = 'Name must be 1–24 characters'; render(); return; }
+    if (bio.length > 160) { S.profileErr = 'Bio must be 160 characters or fewer'; render(); return; }
+    if ((bio.match(/\n/g) || []).length > 2) { S.profileErr = 'Bio must be 3 lines or fewer'; render(); return; }
+    S.profileSaving = true;
+    S.profileErr = '';
+    S.profileSaved = false;
+    render();
+    try {
+      const p = await cloud.updateProfile({ name: name, bio: bio });
+      if (!S.authUser) return;
+      S.profile = p;
+      S.profileSaving = false;
+      S.showProfileEdit = false;
+      S.profileSaved = true;
+      render();
+    } catch (err) {
+      if (!S.authUser) return;
+      S.profileSaving = false;
+      S.profileErr = authErrorMessage(err);
+      render();
+    }
   }
 
   async function submitAuth() {
@@ -5233,6 +5594,16 @@ html, body { font-size: 15.5px; }
     S.authUser = null;
     S.authError = '';
     S.authNotice = '';
+    S.profile = null;
+    S.profileLoading = false;
+    S.profileError = '';
+    S.showProfileEdit = false;
+    S.profileErr = '';
+    S.profileSaved = false;
+    S.copiedId = false;
+    S.friendsData = null;
+    S.friendsLoading = false;
+    S.friendsError = '';
     render();
     cloud.signOut().catch(function () { /* offline: stored session already cleared */ });
   }
@@ -5250,7 +5621,34 @@ html, body { font-size: 15.5px; }
       case 'mode':
         S.mode = ds.mode;
         S.showSettings = false;
+        S.showProfileEdit = false;
+        S.profileErr = '';
+        S.profileSaved = false;
         render();
+        if (S.mode === 'profile' && S.authUser) {
+          if (!S.profile && !S.profileLoading && !S.profileError) loadOwnProfile();
+          else if (!S.friendsData && !S.friendsLoading) loadFriends();
+        }
+        break;
+      case 'copy-id':
+        copyPlayerId();
+        break;
+      case 'profile-edit':
+        S.showProfileEdit = true;
+        S.profileErr = '';
+        S.profileSaved = false;
+        S.profileForm = { name: S.profile ? S.profile.name : '', bio: S.profile ? S.profile.bio : '' };
+        render();
+        { const el = document.getElementById('profile-name'); if (el) { try { el.focus(); } catch (e) { /* ignore */ } } }
+        break;
+      case 'profile-edit-cancel':
+        S.showProfileEdit = false;
+        S.profileErr = '';
+        S.profileSaving = false;
+        render();
+        break;
+      case 'profile-retry':
+        if (S.authUser) loadOwnProfile();
         break;
       case 'drill-mode':
         S.drillMode = ds.mode;
@@ -5389,12 +5787,20 @@ html, body { font-size: 15.5px; }
       S.authForm.password = t.value;
     } else if (t.id === 'auth-name') {
       S.authForm.name = t.value;
+    } else if (t.id === 'profile-name') {
+      S.profileForm.name = t.value;
+    } else if (t.id === 'profile-bio') {
+      S.profileForm.bio = t.value;
     }
   });
   root.addEventListener('submit', function (e) {
-    if (e.target && e.target.closest && e.target.closest('[data-auth-form]')) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('[data-auth-form]')) {
       e.preventDefault();
       submitAuth();
+    } else if (e.target.closest('[data-profile-form]')) {
+      e.preventDefault();
+      submitProfileForm();
     }
   });
   document.addEventListener('keydown', handleKey);
@@ -5406,6 +5812,7 @@ html, body { font-size: 15.5px; }
   cloud.restoreSession().then(function (session) {
     S.authUser = session && session.user ? session.user : null;
     render();
+    if (S.authUser) loadOwnProfile();
   }).catch(function () { /* stay signed out */ });
 
   if (hasPi) {
