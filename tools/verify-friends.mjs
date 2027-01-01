@@ -219,6 +219,10 @@ async function main() {
   await setSession(sessA);
   await openProfile();
   await waitFor(cdp, 'window.__dojo.ui.friendsData', 15000);
+  // A plays a little so A's account holds non-zero stats that would leak if the
+  // local cache were shared across accounts.
+  await evaluate(cdp, 'window.__dojo.actions.bumpStat("handsPlayed", 100); true');
+  await sleep(1400); // let the debounced push reach the server
   await evaluate(cdp, `document.getElementById('find-id').value = ${JSON.stringify(profB.player_id)}; document.querySelector('[data-find-form] button[type="submit"]').click(); true`);
   const foundB = await waitFor(cdp, 'window.__dojo.ui.friendLookupResult && window.__dojo.ui.friendLookupResult.profile', 15000);
   const hasSend = await evaluate(cdp, `!!document.querySelector('[data-action="send-request"]')`);
@@ -235,6 +239,8 @@ async function main() {
   await setSession(sessB);
   await openProfile();
   await waitFor(cdp, 'window.__dojo.ui.friendsData', 15000);
+  const bKeptOwnStats = await waitFor(cdp, 'window.__dojo.ui.stats.handsPlayed === 42', 15000);
+  check("B keeps its own stats — A's 100 hands did not leak across accounts", bKeptOwnStats);
   const incoming = await evaluate(cdp, `JSON.stringify((window.__dojo.ui.friendsData || {}).incoming || [])`);
   const hasAccept = await evaluate(cdp, `!!document.querySelector('[data-action="accept-request"]')`);
   check('B sees the incoming request with accept/decline', incoming.includes(profA.player_id) && hasAccept, incoming);
@@ -296,8 +302,9 @@ async function main() {
   server.close();
   try { fs.rmSync(userData, { recursive: true, force: true }); } catch { /* ignore */ }
 
-  // --- cleanup: clear the A-B friendship and reset B's stats ---
+  // --- cleanup: clear the A-B friendship and reset both accounts' stats ---
   await admin('DELETE', `/rest/v1/friendships?or=(user_a.eq.${idA},user_a.eq.${idB},user_b.eq.${idA},user_b.eq.${idB})`);
+  await admin('PATCH', `/rest/v1/stats?profile_id=eq.${idA}`, { handsPlayed: 0, handsWon: 0, selfDraws: 0, bestFan: 0, drillTotal: 0, drillBest: 0, quizTotal: 0, quizCorrect: 0, strategyTotal: 0, strategyBest: 0 });
   await admin('PATCH', `/rest/v1/stats?profile_id=eq.${idB}`, { handsPlayed: 0, handsWon: 0, selfDraws: 0, bestFan: 0, drillTotal: 0, drillBest: 0, quizTotal: 0, quizCorrect: 0, strategyTotal: 0, strategyBest: 0 });
 
   console.log(`\n${failures === 0 ? 'All checks passed.' : failures + ' check(s) failed.'}`);

@@ -5,9 +5,9 @@
 
 A self-contained practice site for Hong Kong mahjong: full four-player hands against three AI opponents, discard drills, wait quizzes, a strategy-drill mode, a searchable Chinese term library, a fan guide, and live coach hints.
 
-**Everything is in `index.html`** — HTML, CSS, JavaScript, SVG tiles, and the favicon are inline. There is no build step, no framework, no backend, and no external asset requests.
+**Everything is in `index.html`** — HTML, CSS, JavaScript, SVG tiles, and the favicon are inline. There is no build step and no framework. The game itself runs entirely client-side; the optional profile, saved-stats and friends features sync through a hosted Supabase backend (see **Accounts & privacy** below).
 
-Stats and settings are saved in the browser with `localStorage`.
+Stats and settings are cached in the browser with `localStorage`; when you sign in they also sync to your profile.
 
 ## Brand & style
 
@@ -125,6 +125,34 @@ Update `index.html` and redeploy:
 - Cloudflare Pages: drag the folder again, or `npx wrangler pages deploy . --project-name mahjong-dojo`
 - GitHub Pages: `git add -A && git commit -m "Update" && git push`
 
+## Accounts & privacy
+
+Creating a profile is optional — you can play the whole game signed out, and nothing is sent anywhere.
+
+**What's stored in your browser (`localStorage`)**
+
+- `mahjong-dojo-v1` — your stats and table settings. Signed out this is a single guest cache; signed in it is keyed to your account (`mahjong-dojo-v1:<user-id>`), so two profiles on one browser never mix.
+- `mahjong-dojo-auth-v1` — the session token for your signed-in account (an email/password account hosted by Supabase).
+
+**What's stored on the server (Supabase)**
+
+- Your email and password (Supabase Auth — the password is never stored in plain text).
+- Your profile: display name, bio, an 8-character player ID, and an emblem seed.
+- Your ten career stats, and your friendships (pending / accepted / declined).
+
+**What's public**
+
+- Your player ID, display name, bio, emblem and stats are public: anyone who enters your player ID on the Profile tab can view them, and friends see your top stats in their friends list.
+- Your email address and password are **never** public and never shown to other players.
+
+**How to delete**
+
+- **Sign out** — the settings gear → Sign out removes the session from this browser. Your profile and stats stay on the server, so signing back in restores them.
+- **Clear local data** — clearing the browser's site data wipes both local caches above (the server copy is untouched).
+- **Delete your account** — there is no self-serve delete in the UI yet. To remove your profile and all its data permanently, delete the user from the Supabase dashboard.
+
+**No tracking** — no cookies, no analytics, and no third-party trackers. The only network calls are to Supabase (auth, profile, stats and friends), and they happen only when you sign in or use a signed-in feature.
+
 ## Terminology
 
 The visible copy uses Traditional Chinese terms with tone-marked Hanyu Pinyin beside them, for example `向聽 (xiàng tīng)`. The four core terms are 向聽 / 聽牌 / 進張 / 和牌.
@@ -136,5 +164,5 @@ The visible copy uses Traditional Chinese terms with tone-marked Hanyu Pinyin be
 ## Notes
 
 - The site is client-only; game state is not saved mid-hand, only career stats and settings are persisted.
-- No cookies, analytics, accounts, or network calls are used.
+- No cookies, analytics or third-party trackers are used. The only network calls are to Supabase, and only when you use an account feature (see Accounts & privacy).
 - `vercel.json` and `_headers` are optional; they only add security/cache headers. They do not affect how the app runs.

@@ -3260,16 +3260,28 @@ html, body { font-size: 15.5px; }
       return true;
     } catch (e) { return false; }
   })();
-  if (hasLocal) {
+
+  // The local cache is keyed by account so two profiles on one browser never
+  // mix stats: a guest uses `mahjong-dojo-v1`, a signed-in player uses
+  // `mahjong-dojo-v1:<user-id>`.
+  function storageKey() {
+    return S.authUser ? LS_KEY + ':' + S.authUser.id : LS_KEY;
+  }
+
+  function loadLocalBucket() {
+    localState = {};
+    if (!hasLocal) return;
     try {
-      const raw = localStorage.getItem(LS_KEY);
+      const raw = localStorage.getItem(storageKey());
       const parsed = raw ? JSON.parse(raw) : null;
       if (parsed && typeof parsed === 'object') localState = parsed;
     } catch (e) { localState = {}; }
   }
+
   function saveLocal(patch) {
     localState = Object.assign({}, localState, patch);
-    try { localStorage.setItem(LS_KEY, JSON.stringify(localState)); } catch (e) { /* private mode or blocked storage */ }
+    if (!hasLocal) return;
+    try { localStorage.setItem(storageKey(), JSON.stringify(localState)); } catch (e) { /* private mode or blocked storage */ }
   }
 
   const S = {
@@ -3672,6 +3684,32 @@ html, body { font-size: 15.5px; }
     for (const k of STAT_KEYS) {
       if (st[k] !== undefined) S.stats[k] = num(st[k]);
     }
+  }
+
+  function currentStats() {
+    const out = {};
+    for (const k of STAT_KEYS) out[k] = num(S.stats[k]);
+    return out;
+  }
+
+  // Called when a session becomes active: fold the just-played (guest or
+  // previous-account) stats into this account's bucket, then adopt it.
+  function activateAccountBucket() {
+    const carry = currentStats();
+    loadLocalBucket();
+    if (typeof localState.coach === 'boolean') S.coach = localState.coach;
+    if (typeof localState.minFanOn === 'boolean') S.minFanOn = localState.minFanOn;
+    const merged = mergeStats(carry, localState);
+    for (const k of STAT_KEYS) S.stats[k] = merged[k];
+    const patch = {};
+    for (const k of STAT_KEYS) patch[k] = merged[k];
+    saveLocal(patch);
+  }
+
+  // Called on sign-out: adopt the guest bucket.
+  function activateGuestBucket() {
+    loadLocalBucket();
+    applyState(localState);
   }
 
   function bumpStat(key, val) {
@@ -5616,7 +5654,7 @@ html, body { font-size: 15.5px; }
     S.friendBusy = false;
     S.friendError = '';
     render();
-    if (S.authUser) { loadOwnProfile(); reconcileStats(); }
+    if (S.authUser) { activateAccountBucket(); loadOwnProfile(); reconcileStats(); }
   }
 
   async function loadOwnProfile() {
@@ -5831,6 +5869,7 @@ html, body { font-size: 15.5px; }
     S.friendError = '';
     if (statsPushTimer) { clearTimeout(statsPushTimer); statsPushTimer = null; }
     statsPushPending = false;
+    activateGuestBucket();
     render();
     cloud.signOut().catch(function () { /* offline: stored session already cleared */ });
   }
@@ -6052,14 +6091,15 @@ html, body { font-size: 15.5px; }
   });
   document.addEventListener('keydown', handleKey);
 
-  if (hasLocal) applyState(localState);
+  loadLocalBucket();
+  applyState(localState);
   newHand();
 
   // Restore a saved session without blocking the table; offline play stays signed out.
   cloud.restoreSession().then(function (session) {
     S.authUser = session && session.user ? session.user : null;
     render();
-    if (S.authUser) { loadOwnProfile(); reconcileStats(); }
+    if (S.authUser) { activateAccountBucket(); loadOwnProfile(); reconcileStats(); }
   }).catch(function () { /* stay signed out */ });
 
   // Warm a discard drill in the background so the first visit to Drills is instant.
